@@ -6,5 +6,5 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await 
 const keep=(name,req,res)=>caches.open(name).then(c=>c.put(req,res));
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET')return;
   if(q.mode==='navigate'&&u.origin===location.origin)return e.respondWith(fetch(q.url,{cache:'no-cache'}).then(r=>{if(r.ok)e.waitUntil(keep(PAGE,'./',r.clone()));return r}).catch(()=>caches.open(PAGE).then(c=>c.match('./')).then(r=>r||Response.error())));
-  if(u.pathname.includes('/kjv/')||/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))e.respondWith(caches.open(TEXT).then(c=>c.match(q.url)).then(h=>h||fetch(q).then(r=>{if(r.ok||r.type==='opaque')e.waitUntil(keep(TEXT,q.url,r.clone()));return r})));
+  if(/\/(kjv|text)\//.test(u.pathname)||/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))e.respondWith(caches.open(TEXT).then(c=>c.match(q.url)).then(h=>h||fetch(q).then(r=>{if(r.ok||r.type==='opaque')e.waitUntil(keep(TEXT,q.url,r.clone()));return r})));
 });
