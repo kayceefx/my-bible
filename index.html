@@ -618,13 +618,15 @@ body.addEventListener('scroll',seg,{passive:true});
 async function show(k=0){
  if(!Q.length||now()!==refs)body.replaceChildren(el('div',{className:'rmsg',textContent:'Opening the passage…'}));
  try{await load()}catch{const b=el('button',{className:'btn gold',textContent:'Try again'});b.onclick=()=>show(k);body.replaceChildren(el('div',{className:'rmsg'},el('p',{textContent:'Couldn’t load the passage. Check your internet.'}),b));return}
- endface();const i=Q.findIndex(q=>q.k===k);if(k!==null&&i>=0)body.scrollTop=k?body.children[i].offsetTop-10:0;seg()}
-let want=0,note='';
+ endface();const i=Q.findIndex(q=>q.k===k);if(k!==null&&i>=0){body.scrollTop=k?body.children[i].offsetTop-10:0;if(!on){pos=i;held=false;if(i)at(i,false);else{$('ltitle').textContent='Listen';say(TR[tr][0]);mark()}}}seg()}
+let want=null,opening=Promise.resolve(),note='';
 function route(){const r=location.hash==='#read';if(r===open)return;open=r;reader.hidden=!r;document.body.classList.toggle('reading',r);
- if(r){screenOn();const i=on||held?null:want;show(i).then(()=>{if(i===null)mark(true)});body.focus({preventScroll:true})}else{closeSheet();if(on)$('lplay').click();screenOn();$('goread').focus({preventScroll:true})}}
+ if(r){screenOn();// a passage you tapped opens there; otherwise carry on from where you stopped
+  const here=Q.length&&now()===refs&&Q[pos],going=here&&(on||held||pos>0),i=going&&(want===null||want===here.k)?null:want||0;if(i!==null&&(on||held))halt();
+  touched=0;opening=show(i).then(()=>{if(i===null)mark(true)});body.focus({preventScroll:true})}else{closeSheet();if(on)$('lplay').click();screenOn();$('goread').focus({preventScroll:true})}}
 const goread=k=>{want=k;mine=true;location.hash='read'};
 function leave(){if(!mine){location.hash='today';return}mine=false;history.back();setTimeout(()=>{if(location.hash==='#read')location.hash='today'},400)}
-$('goread').onclick=()=>goread(0);$('rclose').onclick=leave;addEventListener('hashchange',route);
+$('goread').onclick=()=>goread(null);$('rclose').onclick=leave;addEventListener('hashchange',route);
 $('reads').addEventListener('click',e=>{const s=e.target.closest('span');if(s)goread([...$('reads').children].indexOf(s))});
 all('.rseg button').forEach(b=>b.onclick=()=>{const k=+b.dataset.part,i=Q.findIndex(q=>q.k===k);if(i<0)return;touched=0;if(on)play(i);else{body.scrollTop=k?body.children[i].offsetTop-10:0;pos=i;held=false;at(i,false);seg()}});
 
@@ -710,11 +712,13 @@ function device(i,me){engine='device';const synth=window.speechSynthesis;
   u.onerror=e=>{clearTimeout(t);if(me!==run)return;rest(e.error==='not-allowed'?'Tap play once more to start.':'The voice stopped. Tap play to carry on.')};
   synth.speak(u)};
  synth.cancel();setTimeout(()=>one(i),60)}
-$('lplay').onclick=()=>{touched=0;
+$('lplay').onclick=()=>{const moved=touched;touched=0;
  if(on){if(engine==='claude'){held=true;tts.pause().catch(()=>{})}else if(engine==='real'){held=true;own=true;va.pause()}else halt();const h=held;face(false);say('Paused');held=h;mark();return}
  if(held&&engine==='real'){held=false;face(true);say('About '+minutes()+' min left');va.play().catch(()=>play(pos));return}
  if(held&&engine==='claude'&&tts.active()){held=false;face(true);say('About '+minutes()+' min left');tts.resume().catch(()=>play(pos));return}
- play(pos)};
+ if(!Q.length||now()!==refs){opening.then(()=>play(pos));return}
+ // scrolled over to the other passage without starting it: read from what is on the screen
+ const top=moved?Q.findIndex((q,i)=>body.children[i].offsetTop+body.children[i].offsetHeight>body.scrollTop+20):-1;play(top>=0&&Q[top].k!==Q[pos].k?top:pos)};
 const jump=d=>{let i=pos+d;while(Q[i]?.head)i+=d;touched=0;if(Q[i])on||held?play(i):at(i)};
 $('lback').onclick=()=>Q.length&&jump(-1);$('lfwd').onclick=()=>Q.length&&jump(1);
 $('lrate').onchange=()=>{store('bible.rate',$('lrate').value);tts?.setRate?.(+$('lrate').value);if(va)va.playbackRate=+$('lrate').value;if(on&&engine==='device')play(pos)};
