@@ -152,6 +152,8 @@ h1.vt{font-size:max(11px,calc(clamp(32px,8vw,44px)*var(--z,1)));margin:4px 0 16p
 .ccode{font-size:max(11px,calc(30px*var(--z,1)));font-weight:800;letter-spacing:.12em}@media(max-width:359px){.tabs a{font-size:max(11px,calc(11.5px*min(var(--z,1),1.08)))}}
 #community a:not(.btn){color:var(--act);font-weight:700}
 .tabs a{flex:1 1 auto}
+.ceh{font-size:max(11px,calc(20px*var(--z,1)));font-weight:800;margin:26px 0 10px}.cseg{display:flex;gap:6px;background:var(--soft);border-radius:14px;padding:5px;margin-bottom:12px}.cseg button{flex:1;min-height:42px;border:0;border-radius:10px;background:none;font-weight:700}.cseg button[aria-pressed=true]{background:#2b0f3a;color:#fff}
+.cact{flex-wrap:wrap}.cact button{display:inline-flex;align-items:center;gap:6px}.cact svg{flex:none}.cact [data-a=like] svg{fill:none}.cact [data-a=like][aria-pressed=true] svg{fill:var(--act)}.cby{font-size:max(11px,calc(14px*var(--z,1)));color:var(--mut);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -348,10 +350,11 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
   </div>
   <div id="cin" hidden>
     <div class="card"><h2>Today</h2><div class="cnum" id="cnum"></div><div class="bar"><i id="cbar" style="width:0%"></i></div><p class="hint" id="cme"></p><div class="cwho" id="cwho"></div><div class="go2" id="cgo"><button class="btn gold" id="cread">Go to today’s reading</button></div></div>
+    <div class="card" id="clearn"><h2>What we learned</h2><label for="ctext" id="ctl">Share what you learned today</label><textarea id="ctext" maxlength="1000" placeholder="From this day’s scripture…"></textarea><div class="go2"><button class="btn gold" id="cshare">Share with the community</button></div>
+      <h3 class="ceh">What everyone shared</h3><div class="cseg"><button id="cvl" aria-pressed="true">Latest</button><button id="cvd" aria-pressed="false">By day</button></div>
+      <div class="cday" id="cdb" hidden><button id="cprev" aria-label="Day before">‹</button><b id="cdl"></b><button id="cnext" aria-label="Day after">›</button></div><div id="cposts"></div><div class="go2" id="cmo" hidden><button class="btn ghost" id="cmore">Show more posts</button></div></div>
     <div class="card" id="clead" hidden><h2>Leader: follow up</h2><p class="hint" id="cnew" hidden style="font-weight:700;color:var(--ink)">Your community is ready. Tap “Send the invitation” to bring your people in.</p><p class="hint">Only leaders see this part.</p><p style="margin-top:12px">Group code</p><div class="ccode" id="ccode"></div>
       <div class="go2"><button class="btn gold" id="cinv">Send the invitation</button><button class="btn ghost" id="cren">Change the group’s name</button><button class="btn ghost" id="cnudge">Send a reminder</button><button class="btn ghost" id="clink">Copy my leader link</button></div><p class="hint" style="margin-top:12px">The reminder goes to those who haven’t read today.</p><p class="hint" id="clmsg" role="status"></p><div id="cpeople" style="margin-top:14px"></div></div>
-    <div class="card"><h2>What we learned</h2><div class="cday"><button id="cprev" aria-label="Day before">‹</button><b id="cdl"></b><button id="cnext" aria-label="Day after">›</button></div>
-      <label for="ctext" style="margin-top:0">Share what you learned</label><textarea id="ctext" maxlength="1000" placeholder="From this day’s scripture…"></textarea><div class="go2"><button class="btn gold" id="cshare">Share with the community</button></div><div id="cposts" style="margin-top:18px"></div></div>
     <div class="card"><h2>Our progress</h2><p class="hint">How many people read each day</p><div class="cread" id="cro" aria-live="polite"></div><div class="ctop" id="ctop"></div><div class="cplot" id="cplot"></div><div class="cax" id="cax"></div><details><summary>Show as a table</summary><table><thead><tr><th>Day</th><th>People who read</th></tr></thead><tbody id="ctab"></tbody></table></details></div>
     <div class="card"><h2>My reading time</h2><p class="hint">Your phone tells you when it’s time. If you’ve already read that day, it stays quiet.</p><label for="ctime">Remind me every day at</label><input type="time" id="ctime" value="06:00"><div class="go2"><button class="btn gold" id="con">Turn on my reminder</button><button class="btn ghost" id="coff" hidden>Turn it off</button></div><p class="hint" id="crmsg" role="status"></p></div>
     <div class="go2"><button class="clink" id="cbel">I’m a leader</button><button class="clink" id="cleave">Leave the community</button></div>
@@ -642,7 +645,7 @@ body.addEventListener('scroll',seg,{passive:true});
 async function show(k=0){
  if(!Q.length||now()!==refs)body.replaceChildren(el('div',{className:'rmsg',textContent:'Opening the passage…'}));
  try{await load()}catch{const b=el('button',{className:'btn gold',textContent:'Try again'});b.onclick=()=>show(k);body.replaceChildren(el('div',{className:'rmsg'},el('p',{textContent:'Couldn’t load the passage. Check your internet.'}),b));return}
- endface();const i=Q.findIndex(q=>q.k===k);if(k!==null&&i>=0){body.scrollTop=k?body.children[i].offsetTop-10:0;if(!on){pos=i;held=false;if(i)at(i,false);else{$('ltitle').textContent='Listen';say(TR[tr][0]);mark()}}}seg()}
+ endface();const i=Q.findIndex(q=>q.k===k);if(k!==null&&i>=0){body.scrollTop=k?body.children[i].offsetTop-10:0;if(!on){pos=i;held=false;if(i)at(i,false);else{$('ltitle').textContent='Listen';say(TR[tr][0]);mark()}}}if(!on)clip(pos);seg()}
 let want=null,opening=Promise.resolve(),note='';
 function route(){const r=location.hash==='#read';if(r===open)return;open=r;reader.hidden=!r;document.body.classList.toggle('reading',r);
  if(r){screenOn();// a passage you tapped opens there; otherwise carry on from where you stopped
@@ -650,8 +653,8 @@ function route(){const r=location.hash==='#read';if(r===open)return;open=r;reade
   touched=0;opening=show(i).then(()=>{if(i===null)mark(true)});body.focus({preventScroll:true})}else{closeSheet();if(on)$('lplay').click();screenOn();$('goread').focus({preventScroll:true})}}
 const goread=k=>{want=k;mine=true;location.hash='read'};
 function leave(){if(!mine){location.hash='today';return}mine=false;history.back();setTimeout(()=>{if(location.hash==='#read')location.hash='today'},400)}
-$('goread').onclick=()=>goread(null);$('rclose').onclick=leave;addEventListener('hashchange',route);
-$('reads').addEventListener('click',e=>{const s=e.target.closest('span');if(s)goread([...$('reads').children].indexOf(s))});
+$('goread').onclick=()=>{wake();goread(null)};$('rclose').onclick=leave;addEventListener('hashchange',route);
+$('reads').addEventListener('click',e=>{const s=e.target.closest('span');if(s){wake();goread([...$('reads').children].indexOf(s))}});
 all('.rseg button').forEach(b=>b.onclick=()=>{const k=+b.dataset.part,i=Q.findIndex(q=>q.k===k);if(i<0)return;touched=0;if(on)play(i);else{body.scrollTop=k?body.children[i].offsetTop-10:0;pos=i;held=false;at(i,false);seg()}});
 
 /* highlights: one saved record for each chapter, kept on this device and in your private storage */
@@ -696,6 +699,22 @@ async function play(i){
 /* People reading: recordings on archive.org. read/<reader>/<book>.json has, for each chapter, the file, then when the heading, each verse and the end come, in tenths of a second */
 const RD={dan:['Dan Wagner','https://archive.org/download/kjvaudio/'],mike:['Michael Armenta','https://archive.org/download/bible_kjv_complete_2001_librivox/']},who=()=>!window.claude&&voice.startsWith('r:')&&RD[voice.slice(2)]?voice.slice(2):'';
 let va=null,tick,own=false;const times={};
+// A short piece of the recording is fetched before play is tapped, so the voice can begin at once; the next piece comes while it plays. SKIP is where the sound begins in each file, after its title tag
+const CPS={dan:4000,mike:8000},SKIP={"1":31939,"2":30210,"3":30662,"4":34381,"5":21472,"6":30041,"7":31718,"8":33545,"9":22282,"10":29672,"11":34658,"12":20372,"13":34195,"14":34501,"15":30884,"16":19216,"17":34649,"18":34307,"19":30773,"20":32282,"21":33017,"22":12535,"23":28528,"24":33802,"25":13625,"26":11103,"27":25913,"28":32847,"29":32750,"30":16459,"31":33213,"32":30473,"33":22521,"34":31625,"35":33952,"36":30164,"37":7809,"38":30927,"39":34245,"40":30992,"41":33127,"42":33404,"43":21077,"44":33323,"45":34055,"46":29261,"47":28200,"48":34773,"49":21570,"50":34095,"51":32746,"52":34019,"53":33253,"54":33480,"55":33217,"56":32889,"57":13174,"58":33174,"59":27152,"60":22785,"61":11768,"62":31978,"63":33544,"64":33983,"65":32738,"66":15923,"67":33462,"68":31943,"69":32580,"70":33918,"71":21984,"72":14353,"73":33448,"74":34268,"75":33024,"76":34794,"77":31228,"78":14275,"79":21034,"80":8587,"81":15666,"82":3649,"83":6309,"84":12675,"85":5939,"86":6665,"87":7017,"88":5357,"89":24672,"90":7727,"91":33406,"92":31872,"93":25487,"94":31361,"95":25806,"96":34678,"97":31700,"98":29011,"99":31656,"100":32670,"101":11375,"102":33167,"103":32665,"104":25450,"105":34664,"106":33698,"107":24234,"108":12601,"109":12380,"110":9519,"111":8444,"112":7918,"113":5074,"114":10164,"115":7270,"116":4773,"117":2945,"118":25668,"119":9179,"120":10282,"121":6565,"122":10585,"123":2550,"124":2525,"125":3759,"126":32683,"127":13264,"03_Leviticus_018.mp3":1016,"04_Numbers_022.mp3":4076,"04_Numbers_026.mp3":1012,"32_Jonah_004.mp3":4110},clips=new Map(),lite=()=>{const c=navigator.connection;return !!c&&(c.saveData||/2g/.test(c.effectiveType||''))};
+function clip(i,secs=40){const w=who(),q=Q[i];if(!w||!q)return null;
+ for(const c of clips.values())if(c.w===w&&c.doc===q.doc&&c.n<=q.n&&q.n<=c.z&&(c.head||!q.head))return c;
+ const k=w+'/'+q.doc+'/'+(q.head?'h':q.n),c={w,doc:q.doc,n:q.n,z:999,head:!!q.head,url:'',shift:0};clips.set(k,c);
+ c.ready=(async()=>{const r=await timing(w,q.doc),V=Q.filter(x=>x.doc===q.doc&&!x.head&&x.n>=q.n),f=r[1+q.n]/10,l=V.find(x=>r[2+x.n]/10-f>=secs)||V.at(-1);c.z=l.n;
+  const s=CPS[w],id=w==='dan'?SKIP[r[0]]||2170:SKIP[+r[0].slice(6,9)],a=Math.max(0,Math.floor((f-.8)*s)),z=Math.ceil((r[2+l.n]/10+.8)*s);
+  const x=await fetch(RD[w][1]+r[0],{headers:{Range:'bytes='+(id+a)+'-'+(id+z)}});if(x.status!==206)throw Error(x.status);const b=await x.arrayBuffer();
+  if(clips.get(k)!==c)return;c.shift=a/s;c.url=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));
+  for(const[n,o]of clips)if(clips.size>6&&o!==c&&o.url&&o.url!==va?.src){URL.revokeObjectURL(o.url);clips.delete(n)}})().catch(()=>{if(clips.get(k)===c)clips.delete(k)});
+ return c}
+// wakes the phone's voice at a tap, silently, because its first start is the slow one
+let woke=false;function wake(){if(woke||on||tts||who()||!window.speechSynthesis)return;woke=true;try{const u=new SpeechSynthesisUtterance('.');u.volume=0;const v=dvoice(0);if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch{}}
+// today's first chapters are made ready while the front page is showing
+async function early(){if(!who()||lite()||on)return;try{await load();const c=clip(0);await c?.ready;const i=Q.findIndex(q=>q.k===1);if(i>0&&!on)clip(i)}catch{}}
+setTimeout(early,2500);
 const timing=(w,doc)=>{const m=doc.match(/^(.+)-(\d+)$/),k=w+'/'+m[1];return(times[k]??=fetch('read/'+k+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete times[k];throw e})).then(d=>d[m[2]-1])};
 function hush(){clearInterval(tick);if(va&&!va.paused){own=true;va.pause()}}
 function player(){if(va)return va;va=new Audio();va.preload='auto';va.onpause=()=>{if(own){own=false;return}if(on&&engine==='real'&&!va.ended){held=true;face(false);say('Paused');held=true;mark()}};return va}
@@ -709,8 +728,11 @@ function stretch(url,from,to,me,step,end,bad){const a=player();clearInterval(tic
 async function real(i,me){engine='real';const w=who();let e=i;while(Q[e+1]&&Q[e+1].ch===Q[i].ch)e++;
  const bad=()=>{if(me!==run)return;hush();if(window.speechSynthesis&&dvoices().length){run++;note=RD[w][0]+' needs internet. Using the phone’s voice.';device(pos,run)}else rest('Couldn’t reach the recording. Check your internet.')};
  let r;try{r=await timing(w,Q[i].doc);if(!r)throw 0}catch{return bad()}if(me!==run)return;
- const st=j=>r[1+Q[j].n]/10,last=r.length-1,to=r[Math.min(last,2+Q[e].n)]/10;
- stretch(RD[w][1]+r[0],Math.max(0,st(i)-.12),to-.05,me,t=>{let j=i;while(j<e&&st(j+1)<=t+.1)j++;if(j!==pos||$('lstat').textContent==='Getting ready…')at(j)},()=>e+1<Q.length?real(e+1,me):done(),bad)}
+ // the piece is usually here already. If it is slow or refused, play straight from the internet
+ const c=clip(i);if(c&&!c.url){await Promise.race([c.ready,new Promise(f=>setTimeout(f,5000))]);if(me!==run)return}
+ const got=c&&c.url,sh=got?c.shift:0;if(got)while(e>i&&Q[e].n>c.z)e--;
+ const st=j=>r[1+Q[j].n]/10-sh,last=r.length-1,to=r[Math.min(last,2+Q[e].n)]/10-sh;let next=false;
+ stretch(got?c.url:RD[w][1]+r[0],Math.max(0,st(i)-.12),to-.05,me,t=>{if(!next&&t>st(i)+1){next=true;if(Q[e+1])clip(e+1,75)}let j=i;while(j<e&&st(j+1)<=t+.1)j++;if(j!==pos||$('lstat').textContent==='Getting ready…')at(j)},()=>e+1<Q.length?real(e+1,me):done(),bad)}
 const CV=['buttery','airy','glassy','rounded'],cap=s=>s[0].toUpperCase()+s.slice(1);
 const cvoice=ch=>voice==='mix'?CV[ch%4]:CV.includes(voice)?voice:undefined;
 const feed={};
@@ -725,19 +747,20 @@ function speakClaude(i,me){engine='claude';fed=i;
  feed.more=()=>{if(engine==='claude'&&fed-pos<12)give(false)};give(true)}
 ready.then(t=>{voices();if(!t)return;t.onLine(({id})=>{const[r,i]=String(id||'').split(':').map(Number);if(r===run&&engine==='claude'){at(i);feed.more()}});t.setRate?.(+$('lrate').value)});
 const dvoices=()=>window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)):[];
-function dvoice(ch){const v=dvoices();return voice.startsWith('d:')&&v.find(x=>x.voiceURI===voice.slice(2))||(voice==='mix'&&v.length?v[ch%v.length]:null)||v.find(x=>/natural|premium|enhanced/i.test(x.name))||v.find(x=>x.default)||v[0]}
+function dvoice(ch){const v=dvoices();return voice.startsWith('d:')&&v.find(x=>x.voiceURI===voice.slice(2))||(voice==='mix'&&v.length?v[ch%v.length]:null)||(/Android/i.test(navigator.userAgent)&&v.find(x=>x.localService&&x.default)||null)||v.find(x=>/natural|premium|enhanced/i.test(x.name))||(/Android/i.test(navigator.userAgent)&&v.find(x=>x.localService)||null)||v.find(x=>x.default)||v[0]}
 function utter(text,ch){const u=keepU=new SpeechSynthesisUtterance(text),v=dvoice(ch);u.lang='en-US';if(v){u.voice=v;u.lang=v.lang}u.rate=+$('lrate').value;return u}
 function device(i,me){engine='device';const synth=window.speechSynthesis;
  if(!synth||denied){rest(denied?'Reading aloud is turned off for this app.':'No reading voice here. Open the app in Chrome to listen.');return}
  const one=j=>{if(me!==run)return;if(j>=Q.length)return done();
-  const u=utter(Q[j].text,Q[j].ch);let began=false;const t=setTimeout(()=>{if(me===run&&!began)rest('No reading voice started here. Open the app in Chrome to listen.')},8000);
-  u.onstart=()=>{began=true;clearTimeout(t);if(me===run)at(j)};
+  const u=utter(Q[j].text,Q[j].ch);let began=false;at(j);const t=setTimeout(()=>{if(me===run&&!began)rest('No reading voice started here. Open the app in Chrome to listen.')},15000);
+  u.onstart=u.onboundary=()=>{began=true;clearTimeout(t)};
   u.onend=()=>{clearTimeout(t);if(me===run)one(j+1)};
   u.onerror=e=>{clearTimeout(t);if(me!==run)return;rest(e.error==='not-allowed'?'Tap play once more to start.':'The voice stopped. Tap play to carry on.')};
   synth.speak(u)};
- synth.cancel();setTimeout(()=>one(i),60)}
+ // the highlight moves as each verse is handed over: some phones report 'started' late
+ if(synth.speaking||synth.pending){synth.cancel();setTimeout(()=>one(i),60)}else one(i)}
 $('lplay').onclick=()=>{const moved=touched;touched=0;
- if(on){if(engine==='claude'){held=true;tts.pause().catch(()=>{})}else if(engine==='real'){held=true;own=true;va.pause()}else halt();const h=held;face(false);say('Paused');held=h;mark();return}
+ if(on){if(engine==='claude'){held=true;tts.pause().catch(()=>{})}else if(engine==='real'&&va&&!va.paused){held=true;own=true;va.pause()}else halt();const h=held;face(false);say('Paused');held=h;mark();return}
  if(held&&engine==='real'){held=false;face(true);say('About '+minutes()+' min left');va.play().catch(()=>play(pos));return}
  if(held&&engine==='claude'&&tts.active()){held=false;face(true);say('About '+minutes()+' min left');tts.resume().catch(()=>play(pos));return}
  if(!Q.length||now()!==refs){opening.then(()=>play(pos));return}
@@ -778,7 +801,7 @@ async function music(){const me=++turn;
   // some viewers only play sound the page has fetched itself
   try{const x=await fetch(u);if(!x.ok)throw 0;const b=await x.blob();if(me!==turn)return;if(blob)URL.revokeObjectURL(blob);mu.src=blob=URL.createObjectURL(b);await mu.play()}catch(e){return fail(e)}}
  glide()}
-function toggle(){mon=!mon;screenOn();if(mon)music();else{turn++;mface();glide()}}
+function toggle(){wake();mon=!mon;screenOn();if(mon)music();else{turn++;mface();glide()}}
 all('[data-music]').forEach(b=>b.onclick=toggle);
 $('mvol').oninput=()=>{store('bible.music',$('mvol').value);if(mon&&mu)glide()};
 $('mone').onclick=()=>{repeat=!repeat;store('bible.repeat',repeat?'1':'0');mface()};mface();
@@ -863,7 +886,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const add=(d,n)=>new Date(Date.parse(d+'T00:00Z')+n*864e5).toISOString().slice(0,10),num=d=>Math.round((Date.parse(d)-Date.parse(START))/864e5)+1;
 const today=()=>{const t=D.now();return t<START?START:t>'2027-12-31'?'2027-12-31':t},nice=(d,o)=>new Date(d+'T12:00Z').toLocaleDateString(undefined,Object.assign({timeZone:'UTC',month:'short',day:'numeric'},o));
 const zone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return''}};
-let inv=null,me=null,S=null,day=today(),seen=today(),pick='',replying='',ask=0;
+let inv=null,me=null,S=null,day=today(),seen=today(),pick='',replying='',ask=0,mode='latest',many=8;const want=()=>mode==='latest'?'latest':day;
 try{me=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
 const err=t=>{$('cerr').textContent=t||''};
 // every community has its own address, in its own leader's Google account
@@ -886,7 +909,7 @@ const sync=()=>line=line.catch(()=>{}).then(async()=>{const d=mine();if(!me||d==
 const open=()=>location.hash==='#community';
 async function load(){
   if(!me)return draw();const n=++ask;if(!S)$('cname').textContent='Opening…';
-  try{await sync();const s=await call('state',{today:today(),day});if(n!==ask)return;S=s;err('');draw()}
+  try{await sync();const s=await call('state',{today:today(),day:want()});if(n!==ask)return;S=s;err('');draw()}
   catch(e){if(n!==ask)return;err(e.message);if(!S)$('cname').textContent='Community'}
 }
 function draw(){
@@ -906,12 +929,20 @@ function drawChart(){
   $('ctab').innerHTML=C.slice().reverse().map(x=>'<tr><td>'+esc(nice(x[0],{weekday:'short'}))+'</td><td>'+x[1]+'</td></tr>').join('');
 }
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+(m<120?' hour ago':' hours ago'):new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const heart='<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C5 15.500 3 12 3 8.700A4.700 4.700 0 0 1 12 6.700a4.700 4.700 0 0 1 9 2c0 3.300-2 6.800-9 11.800z"/></svg>',talk='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-4.500 4V16H4z"/></svg>';
+const by=L=>L.length>3?L.slice(0,2).join(', ')+' and '+(L.length-2)+' others':L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L[0];
 function drawPosts(){
-  if(!S)return;
-  $('cdl').textContent='Day '+num(day)+' · '+nice(day);$('cprev').disabled=day<=START;$('cnext').disabled=day>=today();
-  if(replying||S.day!==day)return;const P=S.posts;
-  const one=p=>'<div class="cpost" data-p="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><small>'+esc(ago(p.at))+'</small><p>'+esc(p.text)+'</p><div class="cact"><button data-a="reply">Reply</button>'+(p.mine||S.me.leader?'<button data-a="del">Delete</button>':'')+'</div>'+(p.to?'':P.filter(x=>x.to===p.id).map(one).join(''))+'</div>';
-  $('cposts').innerHTML=P.filter(p=>!p.to).reverse().map(one).join('')||'<p class="hint">Nobody has shared yet. Be the first.</p>';
+  if(!S)return;const n=num(day);
+  $('cdl').textContent='Day '+n+' · '+nice(day);$('cprev').disabled=day<=START;$('cnext').disabled=day>=today();$('cdb').hidden=mode==='latest';$('cvl').setAttribute('aria-pressed',mode==='latest');$('cvd').setAttribute('aria-pressed',mode!=='latest');
+  $('ctl').textContent=mode==='latest'||day===today()?'Share what you learned today':'Share what you learned from Day '+n;
+  if(replying||S.day!==want())return;const P=S.posts,top=P.filter(p=>!p.to).reverse();
+  const one=p=>{const C=p.to?[]:P.filter(x=>x.to===p.id),k=p.likes||[];return '<div class="cpost" data-p="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><small>'+(mode==='latest'&&!p.to&&p.day?'Day '+num(p.day)+' · ':'')+esc(ago(p.at))+'</small><p>'+esc(p.text)+'</p><div class="cact"><button data-a="like" aria-pressed="'+!!p.liked+'" aria-label="'+(p.liked?'Take back your like':'Like')+', '+k.length+(k.length===1?' like':' likes')+'">'+heart+'<span>'+(k.length||'')+' '+(k.length===1?'Like':k.length?'Likes':'Like')+'</span></button><button data-a="reply">'+talk+'<span>'+(C.length?C.length+(C.length===1?' Comment':' Comments'):'Comment')+'</span></button>'+(p.mine||S.me.leader?'<button data-a="del">Delete</button>':'')+'</div>'+(k.length?'<div class="cby">Liked by '+esc(by(k))+'</div>':'')+C.map(one).join('')+'</div>'};
+  $('cposts').innerHTML=top.slice(0,many).map(one).join('')||'<p class="hint">Nobody has shared yet. Be the first.</p>';$('cmo').hidden=top.length<=many;
+}
+// the heart changes at once; if it can't be saved, it changes back and says why
+async function like(id){
+  const p=S.posts.find(x=>x.id===id);if(!p||p.wait)return;const set=on=>{p.liked=on;p.likes=(p.likes||[]).filter(x=>x!==S.me.name);if(on)p.likes.push(S.me.name);drawPosts();if(replying){const b=$('cposts').querySelector('[data-p="'+id+'"]>.cact [data-a=like]'),k=p.likes.length;if(b){b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=(k||'')+(k>1?' Likes':' Like')}}$('cposts').querySelector('[data-p="'+id+'"]>.cact [data-a=like]')?.focus({preventScroll:true})},on=!p.liked;
+  p.wait=1;ask++;err('');set(on);try{await call('like',{post:id,on})}catch(e){set(!on);err(e.message)}finally{p.wait=0}
 }
 function drawLead(){
   $('clead').hidden=!S.me.leader;if(!S.me.leader)return;$('cnew').hidden=!(fresh&&S.size===1);$('ccode').textContent=S.code;const n=num(today());
@@ -928,17 +959,18 @@ $('cc').oninput=()=>{err('');invite($('cc').value)};
 const link=()=>{const h=location.hash;if(h==='#start'){location.replace('#community');if(!me){starting(true);setTimeout(()=>$('cstart').scrollIntoView({block:'start'}),300)}return}if(!h.startsWith('#join='))return;location.replace('#community');if(me)return setTimeout(()=>err(find(h)&&find(h).api===me.api?'':'You’re already in a community. Leave it first if you want to join another one.'),1500);$('cc').value=h.slice(1);$('cinvite').hidden=!!find(h);invite(h);};
 $('cjoin').onclick=busy($('cjoin'),async()=>{if(!inv)throw Error('Paste the invitation from your leader first.');const d=mine(),i=inv,k=await call('join',{name:$('cn').value,code:i.code||$('cc2').value,days:d,zone:zone(),from:from()},i.api);me=Object.assign({api:i.api},k);tell();sent=d;localStorage.setItem(KEY,JSON.stringify(me));await load()});
 const starting=on=>{$('cs1').hidden=on;$('cs2').hidden=!on};let fresh=false;$('csopen').onclick=()=>{starting(true);$('csn').focus()};
-$('cscreate').onclick=busy($('cscreate'),async()=>{const b=$('cscreate'),d=mine();b.textContent='Creating… about 10 seconds';try{const k=await call('create',{name:$('csn').value,group:$('csg').value,days:d,zone:zone()},HUB);me=Object.assign({api:HUB},k);sent=d;localStorage.setItem(KEY,JSON.stringify(me));tell();fresh=true;await load();scrollTo(0,0)}finally{b.textContent='Create my community'}});
+$('cscreate').onclick=busy($('cscreate'),async()=>{const b=$('cscreate'),d=mine();b.textContent='Creating… about 10 seconds';try{const k=await call('create',{name:$('csn').value,group:$('csg').value,days:d,zone:zone()},HUB);me=Object.assign({api:HUB},k);sent=d;localStorage.setItem(KEY,JSON.stringify(me));tell();fresh=true;await load();$('clead').scrollIntoView({block:'start'})}finally{b.textContent='Create my community'}});
 $('cread').onclick=()=>{location.hash='today';scrollTo(0,0)};
 $('cplot').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.d;drawChart();$('cplot').querySelector('[data-d="'+pick+'"]').focus()}};
 $('cplot').onpointerover=e=>{const b=e.target.closest('button');if(b&&e.pointerType==='mouse'&&b.dataset.d!==pick){pick=b.dataset.d;const x=S.chart.find(c=>c[0]===pick);$('cro').textContent=nice(pick,{weekday:'short'})+': '+x[1]+' of '+S.size+' read';for(const q of $('cplot').children)q.setAttribute('aria-pressed',q===b)}};
-const go=n=>{day=add(day,n);replying='';$('cposts').innerHTML='<p class="hint">Opening…</p>';drawPosts();load()};$('cprev').onclick=()=>day>START&&go(-1);$('cnext').onclick=()=>day<today()&&go(1);
-$('cshare').onclick=busy($('cshare'),async()=>{await call('post',{text:$('ctext').value,day});$('ctext').value='';await load()});
+const go=(n,m='day')=>{mode=m;many=8;if(m==='latest')day=today();else day=add(day,n);replying='';$('cposts').innerHTML='<p class="hint">Opening…</p>';$('cmo').hidden=true;drawPosts();load()};$('cvl').onclick=()=>mode!=='latest'&&go(0,'latest');$('cvd').onclick=()=>mode==='latest'&&go(0);$('cmore').onclick=()=>{many+=10;drawPosts()};$('cprev').onclick=()=>day>START&&go(-1);$('cnext').onclick=()=>day<today()&&go(1);
+$('cshare').onclick=busy($('cshare'),async()=>{await call('post',{text:$('ctext').value,day:mode==='latest'?today():day});$('ctext').value='';await load()});
 $('cposts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.closest('.cpost'),id=p.dataset.p;
   if(b.dataset.a==='del'){if(confirm('Delete this post for everyone?'))busy(b,async()=>{await call('unpost',{post:id});await load()})();return}
-  if(b.dataset.a==='reply'){replying='';drawPosts();const q=$('cposts').querySelector('[data-p="'+id+'"]>.cact');replying=id;q.outerHTML='<div class="crep"><textarea maxlength="1000" aria-label="Your reply" placeholder="Your reply…" style="min-height:80px;margin-top:8px"></textarea><div class="go2"><button class="btn gold" data-a="send">Send reply</button><button class="btn ghost" data-a="no">Cancel</button></div></div>';$('cposts').querySelector('.crep textarea').focus();return}
+  if(b.dataset.a==='like')return like(id);
+  if(b.dataset.a==='reply'){replying='';drawPosts();const q=$('cposts').querySelector('[data-p="'+id+'"]>.cact');replying=id;q.outerHTML='<div class="crep"><textarea maxlength="1000" aria-label="Your comment" placeholder="Write a comment…" style="min-height:80px;margin-top:8px"></textarea><div class="go2"><button class="btn gold" data-a="send">Post comment</button><button class="btn ghost" data-a="no">Cancel</button></div></div>';$('cposts').querySelector('.crep textarea').focus();return}
   if(b.dataset.a==='no'){replying='';drawPosts();return}
-  if(b.dataset.a==='send')busy(b,async()=>{await call('post',{text:p.querySelector('.crep textarea').value,day,to:id});replying='';await load()})()};
+  if(b.dataset.a==='send')busy(b,async()=>{await call('post',{text:p.querySelector('.crep textarea').value,day:(S.posts.find(x=>x.id===id)||{}).day||day,to:id});replying='';await load()})()};
 // leaders
 $('cinv').onclick=async()=>{const t=['*Join '+S.name+' as we read the Bible in one year*','','1. Tap this link to join: '+location.origin+location.pathname+'#join='+me.api+'.'+S.code+'/','2. Type your name and tap *Join the community*.','3. Tap *Today* at the bottom of the page.','4. *Android:* tap *Install on this phone*.','5. *iPhone (in Safari):* tap the Share button, then *Add to Home Screen*. Open the app from the lantern icon. If it asks you to join again, tap *Community*, paste this message under *Invitation*, and type the same name.'].join('\n');if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);$('clmsg').textContent='Copied. Paste it in WhatsApp.'}catch{$('clmsg').textContent=t}};
