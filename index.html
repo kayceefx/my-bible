@@ -358,11 +358,12 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
       <div id="ccode2" hidden><label for="cc2">Group code</label><input type="text" id="cc2" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></div><p class="hint" id="cto" role="status" style="font-weight:700"></p>
       <div class="go2"><button class="btn gold" id="cjoin">Join the community</button></div>
       <p class="hint">Members see your name, that you’ve read today, and what you post. Leaders also see the days you missed. Your journal, prayers and highlights stay on this phone.</p></div>
+    <div class="card"><h2>Lead a group?</h2><p>Start a community for your own church, family or friends. It takes about 5 minutes on a computer.</p><div class="go2"><a class="btn ghost" href="start.html">Start my own community</a></div></div>
   </div>
   <div id="cin" hidden>
     <div class="card"><h2>Today</h2><div class="cnum" id="cnum"></div><div class="bar"><i id="cbar" style="width:0%"></i></div><p class="hint" id="cme"></p><div class="cwho" id="cwho"></div><div class="go2" id="cgo"><button class="btn gold" id="cread">Go to today’s reading</button></div></div>
     <div class="card" id="clead" hidden><h2>Leader: follow up</h2><p class="hint">Only leaders see this part.</p><p style="margin-top:12px">Group code</p><div class="ccode" id="ccode"></div>
-      <div class="go2"><button class="btn ghost" id="cinv">Copy an invitation</button><button class="btn gold" id="cnudge">Send a reminder</button></div><p class="hint" style="margin-top:12px">The reminder goes to those who haven’t read today.</p><p class="hint" id="clmsg" role="status"></p><div id="cpeople" style="margin-top:14px"></div></div>
+      <div class="go2"><button class="btn ghost" id="cinv">Copy an invitation</button><button class="btn ghost" id="cren">Change the group’s name</button><button class="btn gold" id="cnudge">Send a reminder</button></div><p class="hint" style="margin-top:12px">The reminder goes to those who haven’t read today.</p><p class="hint" id="clmsg" role="status"></p><div id="cpeople" style="margin-top:14px"></div></div>
     <div class="card"><h2>What we learned</h2><div class="cday"><button id="cprev" aria-label="Day before">‹</button><b id="cdl"></b><button id="cnext" aria-label="Day after">›</button></div>
       <label for="ctext" style="margin-top:0">Share what you learned</label><textarea id="ctext" maxlength="1000" placeholder="From this day’s scripture…"></textarea><div class="go2"><button class="btn gold" id="cshare">Share with the community</button></div><div id="cposts" style="margin-top:18px"></div></div>
     <div class="card"><h2>Our progress</h2><p class="hint">How many people read each day</p><div class="cread" id="cro" aria-live="polite"></div><div class="ctop" id="ctop"></div><div class="cplot" id="cplot"></div><div class="cax" id="cax"></div><details><summary>Show as a table</summary><table><thead><tr><th>Day</th><th>People who read</th></tr></thead><tbody id="ctab"></tbody></table></details></div>
@@ -955,6 +956,7 @@ $('cnudge').onclick=busy($('cnudge'),async()=>told(await call('nudge')));
 $('cpeople').onclick=e=>{const b=e.target.closest('button'),p=b&&b.closest('.cper');if(!p||!b.dataset.a)return;const name=p.querySelector('b').textContent;
   if(b.dataset.a==='nudge')busy(b,async()=>told(await call('nudge',{person:p.dataset.i})))();
   if(b.dataset.a==='gone'&&confirm('Remove '+name+' and everything they posted?'))busy(b,async()=>{await call('remove',{person:p.dataset.i});await load()})()};
+$('cren').onclick=()=>{const c=prompt('What is your group called?',S.name);if(c)busy($('cren'),async()=>{await call('rename',{name:c});await load()})()};
 $('cbel').onclick=()=>{const c=prompt('Type the leader code');if(c)busy($('cbel'),async()=>{await call('leader',{code:c});await load()})()};
 $('cleave').onclick=()=>{if(confirm('Leave the community? Your name and posts there will be deleted. Your own journal stays.'))busy($('cleave'),async()=>{await call('remove');me=null;S=null;sent='';localStorage.removeItem(KEY);draw()})()};
 // reminder
