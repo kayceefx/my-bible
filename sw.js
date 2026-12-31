@@ -1,5 +1,5 @@
 // Always asks the site for the newest page instead of trusting the phone's 10-minute copy. The saved copy is used only when offline.
-const CACHE = 'mb-1';
+const CACHE = 'mb-2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

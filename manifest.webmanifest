@@ -1,2 +1,2 @@
-{"name":"My Bible","short_name":"My Bible","id":"./","start_url":"./?app=1","scope":"./","display":"standalone","background_color":"#ffffff","theme_color":"#ffffff",
+{"name":"My Bible in one year","short_name":"My Bible in one year","id":"./","start_url":"./?app=1","scope":"./","display":"standalone","background_color":"#ffffff","theme_color":"#ffffff",
 "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
