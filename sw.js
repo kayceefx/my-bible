@@ -1,10 +1,10 @@
-// Always asks the site for the newest page instead of trusting the phone's 10-minute copy. The saved copy is used only when offline.
-const CACHE = 'mb-3';
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', e => {
-  if (e.request.mode !== 'navigate' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request.url, {cache: 'no-cache'})
-    .then(r => { if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put('./', copy))); } return r; })
-    .catch(() => caches.open(CACHE).then(c => c.match('./')).then(r => r || Response.error())));
+// The page: always the newest when online, the saved copy when offline. The Bible text is saved for offline reading.
+const PAGE='mb-page',TEXT='mb-text-1',BOOKS=["1-chronicles.json","1-corinthians.json","1-john.json","1-kings.json","1-peter.json","1-samuel.json","1-thessalonians.json","1-timothy.json","2-chronicles.json","2-corinthians.json","2-john.json","2-kings.json","2-peter.json","2-samuel.json","2-thessalonians.json","2-timothy.json","3-john.json","acts.json","amos.json","colossians.json","daniel.json","deuteronomy.json","ecclesiastes.json","ephesians.json","esther.json","exodus.json","ezekiel.json","ezra.json","galatians.json","genesis.json","habakkuk.json","haggai.json","hebrews.json","hosea.json","isaiah.json","james.json","jeremiah.json","job.json","joel.json","john.json","jonah.json","joshua.json","jude.json","judges.json","lamentations.json","leviticus.json","luke.json","malachi.json","mark.json","matthew.json","micah.json","nahum.json","nehemiah.json","numbers.json","obadiah.json","philemon.json","philippians.json","proverbs.json","psalms.json","revelation.json","romans.json","ruth.json","song-of-solomon.json","titus.json","zechariah.json","zephaniah.json"];
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('mb-')&&k!==PAGE&&k!==TEXT)await caches.delete(k);await self.clients.claim();
+  const c=await caches.open(TEXT),p=await caches.open(PAGE);await Promise.allSettled([p.add('./'),p.add('lantern-192.png'),...BOOKS.map(async b=>{const u='kjv/'+b;if(!await c.match(u))await c.add(u)})])})()));
+const keep=(name,req,res)=>caches.open(name).then(c=>c.put(req,res));
+self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET')return;
+  if(q.mode==='navigate'&&u.origin===location.origin)return e.respondWith(fetch(q.url,{cache:'no-cache'}).then(r=>{if(r.ok)e.waitUntil(keep(PAGE,'./',r.clone()));return r}).catch(()=>caches.open(PAGE).then(c=>c.match('./')).then(r=>r||Response.error())));
+  if(u.pathname.includes('/kjv/')||/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))e.respondWith(caches.open(TEXT).then(c=>c.match(q.url)).then(h=>h||fetch(q).then(r=>{if(r.ok||r.type==='opaque')e.waitUntil(keep(TEXT,q.url,r.clone()));return r})));
 });
