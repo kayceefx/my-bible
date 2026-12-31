@@ -147,6 +147,7 @@ h1.vt{font-size:clamp(32px,8vw,44px);margin:4px 0 16px}
 .cper{padding:14px 0;border-top:1px solid var(--line)}.cper b{overflow-wrap:anywhere}.cper .r{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.cper .r span{font-size:15px;font-weight:700;white-space:nowrap}.cper .r .n{color:var(--mut)}
 .cdots{display:flex;gap:4px;margin-top:8px;align-items:center;font-size:14px;color:var(--mut);flex-wrap:wrap}.cdots i{width:14px;height:14px;border-radius:5px;border:1.5px solid #b89a86}.cdots i.y{background:var(--act);border-color:var(--act)}.cdots span{margin-left:6px}
 .ccode{font-size:30px;font-weight:800;letter-spacing:.12em}@media(max-width:359px){.tabs a{font-size:11.5px}}
+#community a:not(.btn){color:var(--act);font-weight:700}
 </style>
 </head>
 <body>
@@ -357,13 +358,15 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
       <div id="cinvite"><label for="cc">Invitation</label><input type="text" id="cc" autocomplete="off" spellcheck="false" placeholder="Paste your leader’s message or link"></div>
       <div id="ccode2" hidden><label for="cc2">Group code</label><input type="text" id="cc2" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></div><p class="hint" id="cto" role="status" style="font-weight:700"></p>
       <div class="go2"><button class="btn gold" id="cjoin">Join the community</button></div>
-      <p class="hint">Members see your name, that you’ve read today, and what you post. Leaders also see the days you missed. Your journal, prayers and highlights stay on this phone.</p></div>
-    <div class="card"><h2>Lead a group?</h2><p>Start a community for your own church, family or friends. It takes about 5 minutes on a computer.</p><div class="go2"><a class="btn ghost" href="start.html">Start my own community</a></div></div>
+      <p class="hint">Members see your name, that you’ve read today, and what you post. Leaders also see the days you missed.<span id="cown" hidden> The app’s owner keeps this group’s sheet and can see the same.</span> Your journal, prayers and highlights stay on this phone.</p></div>
+    <div class="card" id="cstart"><h2>Lead a group?</h2><p>Start a community for your church, family or friends. Everyone gets their own invitation.</p><div class="go2" id="cs1"><button class="btn ghost" id="csopen">Start my own community</button></div>
+      <div id="cs2" hidden><label for="csn">Your name</label><input type="text" id="csn" maxlength="40" autocomplete="name"><label for="csg">Your group’s name</label><input type="text" id="csg" maxlength="60" autocomplete="off" placeholder="Like: Hope Church Youth">
+      <div class="go2"><button class="btn gold" id="cscreate">Create my community</button></div><p class="hint">You’ll be the leader. Members see each other’s names, who has read today, and posts. You also see the days people missed. The app’s owner keeps the groups’ sheets and can see the same. Journals, prayers and highlights stay on each phone.</p><p class="hint"><a href="start.html">Keep my group in my own Google account instead</a></p></div></div>
   </div>
   <div id="cin" hidden>
     <div class="card"><h2>Today</h2><div class="cnum" id="cnum"></div><div class="bar"><i id="cbar" style="width:0%"></i></div><p class="hint" id="cme"></p><div class="cwho" id="cwho"></div><div class="go2" id="cgo"><button class="btn gold" id="cread">Go to today’s reading</button></div></div>
-    <div class="card" id="clead" hidden><h2>Leader: follow up</h2><p class="hint">Only leaders see this part.</p><p style="margin-top:12px">Group code</p><div class="ccode" id="ccode"></div>
-      <div class="go2"><button class="btn ghost" id="cinv">Copy an invitation</button><button class="btn ghost" id="cren">Change the group’s name</button><button class="btn gold" id="cnudge">Send a reminder</button></div><p class="hint" style="margin-top:12px">The reminder goes to those who haven’t read today.</p><p class="hint" id="clmsg" role="status"></p><div id="cpeople" style="margin-top:14px"></div></div>
+    <div class="card" id="clead" hidden><h2>Leader: follow up</h2><p class="hint" id="cnew" hidden style="font-weight:700;color:var(--ink)">Your community is ready. Tap “Send the invitation” to bring your people in.</p><p class="hint">Only leaders see this part.</p><p style="margin-top:12px">Group code</p><div class="ccode" id="ccode"></div>
+      <div class="go2"><button class="btn gold" id="cinv">Send the invitation</button><button class="btn ghost" id="cren">Change the group’s name</button><button class="btn ghost" id="cnudge">Send a reminder</button><button class="btn ghost" id="clink">Copy my leader link</button></div><p class="hint" style="margin-top:12px">The reminder goes to those who haven’t read today.</p><p class="hint" id="clmsg" role="status"></p><div id="cpeople" style="margin-top:14px"></div></div>
     <div class="card"><h2>What we learned</h2><div class="cday"><button id="cprev" aria-label="Day before">‹</button><b id="cdl"></b><button id="cnext" aria-label="Day after">›</button></div>
       <label for="ctext" style="margin-top:0">Share what you learned</label><textarea id="ctext" maxlength="1000" placeholder="From this day’s scripture…"></textarea><div class="go2"><button class="btn gold" id="cshare">Share with the community</button></div><div id="cposts" style="margin-top:18px"></div></div>
     <div class="card"><h2>Our progress</h2><p class="hint">How many people read each day</p><div class="cread" id="cro" aria-live="polite"></div><div class="ctop" id="ctop"></div><div class="cplot" id="cplot"></div><div class="cax" id="cax"></div><details><summary>Show as a table</summary><table><thead><tr><th>Day</th><th>People who read</th></tr></thead><tbody id="ctab"></tbody></table></details></div>
@@ -872,7 +875,7 @@ $('bfile').onchange=async()=>{const f=$('bfile').files[0];$('bfile').value='';if
 })()</script>
 <script>(()=>{'use strict';
 /* Community: names, which days were read, and posts are shared. The journal, prayers and highlights never leave the phone. */
-const BASE='https://script.google.com/macros/s/',$=i=>document.getElementById(i),D=window.bibleDays,START='2027-01-01',KEY='bible.com';
+const BASE='https://script.google.com/macros/s/',HUB='AKfycbyE8wS338es9W_bRh1DrCYL4a_uZcmWQRVCB45GQEkDKYu4zgtvgX_vFcWAr61G2q8D',$=i=>document.getElementById(i),D=window.bibleDays,START='2027-01-01',KEY='bible.com';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const add=(d,n)=>new Date(Date.parse(d+'T00:00Z')+n*864e5).toISOString().slice(0,10),num=d=>Math.round((Date.parse(d)-Date.parse(START))/864e5)+1;
 const today=()=>{const t=D.now();return t<START?START:t>'2027-12-31'?'2027-12-31':t},nice=(d,o)=>new Date(d+'T12:00Z').toLocaleDateString(undefined,Object.assign({timeZone:'UTC',month:'short',day:'numeric'},o));
@@ -882,10 +885,10 @@ try{me=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
 const err=t=>{$('cerr').textContent=t||''};
 // every community has its own address, in its own leader's Google account
 const find=t=>{let x=/join=([\w-]{20,200})\.([A-Za-z0-9]{4,12})/.exec(t);if(x)return{api:x[1],code:x[2]};x=/\/s\/([\w-]{20,200})\/exec/.exec(t);return x?{api:x[1],code:''}:null};
-const tell=()=>{if(me&&'caches'in window)caches.open('community').then(c=>c.put('address',new Response(BASE+me.api+'/exec'))).catch(()=>{})};
+const tell=()=>{if(me&&'caches'in window)caches.open('community').then(c=>Promise.all([c.put('address',new Response(BASE+me.api+'/exec')),c.put('group',new Response(me.g||''))])).catch(()=>{})};
 async function call(fn,a={},api=me&&me.api){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);let o;
-  try{o=await(await fetch(BASE+api+'/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,id:me&&me.id,key:me&&me.key},a)),signal:c.signal})).json()}
+  try{o=await(await fetch(BASE+api+'/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,id:me&&me.id,key:me&&me.key,g:me&&me.g},a)),signal:c.signal})).json()}
   catch{throw Error('Can’t reach the community. Check your internet and try again.')}finally{clearTimeout(t)}
   if(o.error){if(o.code==='gone'){me=null;S=null;localStorage.removeItem(KEY);draw()}throw Error(o.error)}
   return o.ok;
@@ -926,19 +929,21 @@ function drawPosts(){
   $('cposts').innerHTML=P.filter(p=>!p.to).reverse().map(one).join('')||'<p class="hint">Nobody has shared yet. Be the first.</p>';
 }
 function drawLead(){
-  $('clead').hidden=!S.me.leader;if(!S.me.leader)return;$('ccode').textContent=S.code;const n=num(today());
+  $('clead').hidden=!S.me.leader;if(!S.me.leader)return;$('cnew').hidden=!(fresh&&S.size===1);$('ccode').textContent=S.code;const n=num(today());
   const L=S.people.map(p=>{const d=p.days.padEnd(n,'0'),f=d.indexOf('1')+1,a=Math.min(n,Math.max(1,num(p.joined)),f||n),part=d.slice(a-1);let miss=0;for(let i=n-2;i>=a-1&&d[i]!=='1';i--)miss++;return Object.assign({},p,{read:d[n-1]==='1',got:[...part].filter(x=>x==='1').length,of:part.length,miss,week:d.slice(Math.max(0,n-7))})});
   L.sort((x,y)=>x.read-y.read||y.miss-x.miss||x.name.localeCompare(y.name));
   $('cpeople').innerHTML=L.map(p=>'<div class="cper" data-i="'+esc(p.id)+'"><div class="r"><b>'+esc(p.name)+(p.leader?' (leader)':'')+'</b><span class="'+(p.read?'':'n')+'">'+(p.read?'✓ Read today':'Not yet today')+'</span></div><div class="cdots" role="img" aria-label="Last '+p.week.length+' days: read '+[...p.week].filter(x=>x==='1').length+'">'+[...p.week].map(x=>'<i class="'+(x==='1'?'y':'')+'"></i>').join('')+'<span>'+p.got+' of '+p.of+(p.of===1?' day':' days')+(p.miss>1?' · missed the last '+p.miss:'')+'</span></div>'+(p.me?'':'<div class="cact">'+(p.read?'':p.phone?'<button data-a="nudge">Remind</button>':'<button disabled style="color:var(--mut)">Reminders off</button>')+'<button data-a="gone">Remove</button></div>')+'</div>').join('');
 }
 async function invite(t){
-  inv=find(t);$('ccode2').hidden=!inv||!!inv.code;$('cto').textContent='';if(!inv||!inv.code)return;const i=inv;
+  inv=find(t);$('ccode2').hidden=!inv||!!inv.code;$('cto').textContent='';$('cown').hidden=!inv||inv.api!==HUB;if(!inv||!inv.code)return;const i=inv;
   try{const n=await call('about',{code:i.code},i.api);if(inv===i)$('cto').textContent='You’re joining: '+n}catch(e){if(inv===i)$('cto').textContent=e.message}
 }
 $('cc').oninput=()=>{err('');invite($('cc').value)};
 // opened from an invitation link
-const link=()=>{const h=location.hash;if(!h.startsWith('#join='))return;location.replace('#community');if(me)return setTimeout(()=>err(find(h)&&find(h).api===me.api?'':'You’re already in a community. Leave it first if you want to join another one.'),1500);$('cc').value=h.slice(1);$('cinvite').hidden=!!find(h);invite(h);};
+const link=()=>{const h=location.hash;if(h==='#start'){location.replace('#community');if(!me){starting(true);setTimeout(()=>$('cstart').scrollIntoView({block:'start'}),300)}return}if(!h.startsWith('#join='))return;location.replace('#community');if(me)return setTimeout(()=>err(find(h)&&find(h).api===me.api?'':'You’re already in a community. Leave it first if you want to join another one.'),1500);$('cc').value=h.slice(1);$('cinvite').hidden=!!find(h);invite(h);};
 $('cjoin').onclick=busy($('cjoin'),async()=>{if(!inv)throw Error('Paste the invitation from your leader first.');const d=mine(),i=inv,k=await call('join',{name:$('cn').value,code:i.code||$('cc2').value,days:d,zone:zone()},i.api);me=Object.assign({api:i.api},k);tell();sent=d;localStorage.setItem(KEY,JSON.stringify(me));await load()});
+const starting=on=>{$('cs1').hidden=on;$('cs2').hidden=!on};let fresh=false;$('csopen').onclick=()=>{starting(true);$('csn').focus()};
+$('cscreate').onclick=busy($('cscreate'),async()=>{const b=$('cscreate'),d=mine();b.textContent='Creating… about 10 seconds';try{const k=await call('create',{name:$('csn').value,group:$('csg').value,days:d,zone:zone()},HUB);me=Object.assign({api:HUB},k);sent=d;localStorage.setItem(KEY,JSON.stringify(me));tell();fresh=true;await load();scrollTo(0,0)}finally{b.textContent='Create my community'}});
 $('cread').onclick=()=>{location.hash='today';scrollTo(0,0)};
 $('cplot').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.d;drawChart();$('cplot').querySelector('[data-d="'+pick+'"]').focus()}};
 $('cplot').onpointerover=e=>{const b=e.target.closest('button');if(b&&e.pointerType==='mouse'&&b.dataset.d!==pick){pick=b.dataset.d;const x=S.chart.find(c=>c[0]===pick);$('cro').textContent=nice(pick,{weekday:'short'})+': '+x[1]+' of '+S.size+' read';for(const q of $('cplot').children)q.setAttribute('aria-pressed',q===b)}};
@@ -950,7 +955,9 @@ $('cposts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=
   if(b.dataset.a==='no'){replying='';drawPosts();return}
   if(b.dataset.a==='send')busy(b,async()=>{await call('post',{text:p.querySelector('.crep textarea').value,day,to:id});replying='';await load()})()};
 // leaders
-$('cinv').onclick=async()=>{const t='Join '+S.name+' as we read the Bible in one year.\n\n1. Tap this link: '+location.origin+location.pathname+'#join='+me.api+'.'+S.code+'/\n2. Type your name and tap Join.\n3. Go to Today and tap Install, to keep the app on your phone.\n\niPhone: add the app to your Home Screen first, open it there, tap Community, and paste this whole message.';try{await navigator.clipboard.writeText(t);$('clmsg').textContent='Copied. Paste it in WhatsApp.'}catch{$('clmsg').textContent=t}};
+$('cinv').onclick=async()=>{const t='Join '+S.name+' as we read the Bible in one year.\n\n1. Tap this link: '+location.origin+location.pathname+'#join='+me.api+'.'+S.code+'/\n2. Type your name and tap Join.\n3. Go to Today and tap Install, to keep the app on your phone.\n\niPhone: add the app to your Home Screen first, open it there, tap Community, and paste this whole message.';if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);$('clmsg').textContent='Copied. Paste it in WhatsApp.'}catch{$('clmsg').textContent=t}};
+$('clink').onclick=async()=>{const t=location.origin+location.pathname+'#join='+me.api+'.'+S.lcode+'/';try{await navigator.clipboard.writeText(t);$('clmsg').textContent='Copied. Keep it private: it makes anyone a leader. Use it to get back in on a new phone, or give it to a helper.'}catch{$('clmsg').textContent=t}};
 const told=n=>$('clmsg').textContent=n?'Reminder sent to '+n+(n===1?' person.':' people.'):'Nobody to remind: they’ve read, were reminded today already, or have reminders off.';
 $('cnudge').onclick=busy($('cnudge'),async()=>told(await call('nudge')));
 $('cpeople').onclick=e=>{const b=e.target.closest('button'),p=b&&b.closest('.cper');if(!p||!b.dataset.a)return;const name=p.querySelector('b').textContent;
