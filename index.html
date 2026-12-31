@@ -133,6 +133,20 @@ h1.vt{font-size:clamp(32px,8vw,44px);margin:4px 0 16px}
 .ent b{display:block;font-weight:800}.ent small{color:var(--mut);font-size:14px}
 .ent p{margin-top:6px;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(prefers-reduced-motion:no-preference){.done{transition:background .15s}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#community .hint{color:var(--mut);font-size:15px;margin-top:6px}#community input[type=text],#community input[type=time]{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}
+#community .cerr{color:#a61b1b;font-weight:700;font-size:15px;margin-top:12px}#community .cerr:empty{display:none}#community .go2{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}#community .go2 .btn{flex:1 1 140px}
+.cnum{font-weight:800;font-size:44px;line-height:1.05}.cnum small{font-size:18px;font-weight:600;color:var(--mut)}
+.cwho{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.cwho span{background:var(--soft);border-radius:999px;padding:6px 12px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.cplot{position:relative;margin-top:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--mut);height:150px;display:flex;gap:2px}.cplot button{flex:1;min-width:0;height:100%;border:0;background:none;padding:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.cplot i{display:block;width:100%;max-width:24px;background:var(--act);border-radius:4px 4px 0 0}.cplot button[aria-pressed=true]{background:var(--soft)}
+.cax{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}.ctop{font-size:13px;color:var(--mut);margin-top:14px}.cread{font-weight:700;margin-top:10px;font-size:16px}
+#community details{margin-top:12px;font-size:15px}#community summary{cursor:pointer;color:var(--mut);min-height:32px}#community table{width:100%;border-collapse:collapse}#community td,#community th{text-align:left;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cday{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.cday b{text-align:center;font-size:16px}.cday button,.clink{border:0;background:var(--soft);border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;font-weight:700}.cday button:disabled{opacity:.35}
+.cpost{padding:14px 0;border-top:1px solid var(--line)}.cpost p{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}.cpost b{overflow-wrap:anywhere}.cpost small{color:var(--mut);font-size:14px;margin-left:6px}.cpost .cpost{margin:12px 0 0 14px;padding:0 0 0 12px;border-top:0;border-left:3px solid var(--line)}
+.cact{display:flex;gap:4px;margin-left:-8px}.cact button{border:0;background:none;color:var(--act);font-weight:700;font-size:15px;min-height:40px;padding:0 8px}
+.cper{padding:14px 0;border-top:1px solid var(--line)}.cper b{overflow-wrap:anywhere}.cper .r{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.cper .r span{font-size:15px;font-weight:700;white-space:nowrap}.cper .r .n{color:var(--mut)}
+.cdots{display:flex;gap:4px;margin-top:8px;align-items:center;font-size:14px;color:var(--mut);flex-wrap:wrap}.cdots i{width:14px;height:14px;border-radius:5px;border:1.5px solid #b89a86}.cdots i.y{background:var(--act);border-color:var(--act)}.cdots span{margin-left:6px}
+.ccode{font-size:30px;font-weight:800;letter-spacing:.12em}@media(max-width:359px){.tabs a{font-size:11.5px}}
 </style>
 </head>
 <body>
@@ -334,11 +348,34 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
   <div class="months" id="months"></div>
   <p class="quiet">Preparedness is not an event, it is a process. One chapter, one prayer, one day at a time.</p>
 </section>
+<section id="community">
+  <h1 class="vt" id="cname">Community</h1>
+  <p class="cerr" id="cerr" role="alert"></p>
+  <div id="cout" hidden>
+    <div class="card"><h2>Read the Bible together</h2><p>See who has read today, share what you learned, and get a reminder at your own reading time.</p>
+      <label for="cn">Your name</label><input type="text" id="cn" maxlength="40" autocomplete="name">
+      <div id="cinvite"><label for="cc">Invitation</label><input type="text" id="cc" autocomplete="off" spellcheck="false" placeholder="Paste your leader’s message or link"></div>
+      <div id="ccode2" hidden><label for="cc2">Group code</label><input type="text" id="cc2" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></div><p class="hint" id="cto" role="status" style="font-weight:700"></p>
+      <div class="go2"><button class="btn gold" id="cjoin">Join the community</button></div>
+      <p class="hint">Members see your name, that you’ve read today, and what you post. Leaders also see the days you missed. Your journal, prayers and highlights stay on this phone.</p></div>
+  </div>
+  <div id="cin" hidden>
+    <div class="card"><h2>Today</h2><div class="cnum" id="cnum"></div><div class="bar"><i id="cbar" style="width:0%"></i></div><p class="hint" id="cme"></p><div class="cwho" id="cwho"></div><div class="go2" id="cgo"><button class="btn gold" id="cread">Go to today’s reading</button></div></div>
+    <div class="card" id="clead" hidden><h2>Leader: follow up</h2><p class="hint">Only leaders see this part.</p><p style="margin-top:12px">Group code</p><div class="ccode" id="ccode"></div>
+      <div class="go2"><button class="btn ghost" id="cinv">Copy an invitation</button><button class="btn gold" id="cnudge">Send a reminder</button></div><p class="hint" style="margin-top:12px">The reminder goes to those who haven’t read today.</p><p class="hint" id="clmsg" role="status"></p><div id="cpeople" style="margin-top:14px"></div></div>
+    <div class="card"><h2>What we learned</h2><div class="cday"><button id="cprev" aria-label="Day before">‹</button><b id="cdl"></b><button id="cnext" aria-label="Day after">›</button></div>
+      <label for="ctext" style="margin-top:0">Share what you learned</label><textarea id="ctext" maxlength="1000" placeholder="From this day’s scripture…"></textarea><div class="go2"><button class="btn gold" id="cshare">Share with the community</button></div><div id="cposts" style="margin-top:18px"></div></div>
+    <div class="card"><h2>Our progress</h2><p class="hint">How many people read each day</p><div class="cread" id="cro" aria-live="polite"></div><div class="ctop" id="ctop"></div><div class="cplot" id="cplot"></div><div class="cax" id="cax"></div><details><summary>Show as a table</summary><table><thead><tr><th>Day</th><th>People who read</th></tr></thead><tbody id="ctab"></tbody></table></details></div>
+    <div class="card"><h2>My reading time</h2><p class="hint">Your phone tells you when it’s time. If you’ve already read that day, it stays quiet.</p><label for="ctime">Remind me every day at</label><input type="time" id="ctime" value="06:00"><div class="go2"><button class="btn gold" id="con">Turn on my reminder</button><button class="btn ghost" id="coff" hidden>Turn it off</button></div><p class="hint" id="crmsg" role="status"></p></div>
+    <div class="go2"><button class="clink" id="cbel">I’m a leader</button><button class="clink" id="cleave">Leave the community</button></div>
+  </div>
+</section>
 </div></main>
 
 <nav class="tabs" aria-label="Views">
   <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg>Today</a>
   <a href="#journal" data-v="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a2 2 0 012 2v16H7a2 2 0 01-2-2V4a1 1 0 011-1z"/><path d="M9 8h7M9 12h7"/></svg>Journal</a>
+  <a href="#community" data-v="community"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.800a3.500 3.500 0 010 6.400M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg>Community</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</a>
 </nav>
 
@@ -502,7 +539,7 @@ function renderJournal(){
   $('list').innerHTML=ks.length?ks.map(k=>{const e=E[k],n=doy(k);return '<button class="ent" data-d="'+esc(k)+'"><b>'+esc(label(k))+'</b><small>Day '+n+' · '+esc(plan(n).map(x=>x.t).join('; '))+'</small><p>'+esc(e.observe||e.apply||e.prayer)+'</p>'+(e.practiced?'<em>Practiced: '+({yes:'yes',little:'a little',no:'not yet'}[e.practiced]||'')+'</em>':'')+'</button>'}).join(''):'<p class="quiet">'+(q?'No entries match that search.':'Your entries will gather here as you write each day.')+'</p>';
 }
 function view(){
-  let v=location.hash.slice(1);if(!['today','journal','progress'].includes(v))v='today';
+  let v=location.hash.slice(1);if(!['today','journal','community','progress'].includes(v))v='today';
   for(const s of document.querySelectorAll('section'))s.classList.toggle('on',s.id===v);
   for(const a of document.querySelectorAll('.tabs a'))a.toggleAttribute('aria-current',a.dataset.v===v),a.dataset.v===v&&a.setAttribute('aria-current','page');
   if(v==='journal')renderJournal();if(v==='progress')renderProgress();
@@ -823,14 +860,120 @@ inst.onclick=async()=>{if(ev){ev.prompt();await ev.userChoice;ev=null;inst.hidde
 addEventListener('appinstalled',()=>inst.hidden=true);
 if(!app&&/iPhone|iPad/.test(navigator.userAgent))inst.hidden=false;
 window.saveFile=(name,data,type)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
-$('bsave').onclick=()=>{const d={app:'my-bible',days:get('devo.entries.v1'),highlights:get('bible.hl')};window.saveFile('my-bible-backup-'+window.bibleDays.now()+'.json',JSON.stringify(d),'application/json');$('bmsg').textContent='Backup saved in your Downloads.'};
+$('bsave').onclick=()=>{const d={app:'my-bible',days:get('devo.entries.v1'),highlights:get('bible.hl'),community:get('bible.com')};window.saveFile('my-bible-backup-'+window.bibleDays.now()+'.json',JSON.stringify(d),'application/json');$('bmsg').textContent='Backup saved in your Downloads.'};
 $('bload').onclick=()=>$('bfile').click();
 $('bfile').onchange=async()=>{const f=$('bfile').files[0];$('bfile').value='';if(!f)return;
  try{const d=JSON.parse(await f.text());if(d.app!=='my-bible'||typeof d.days!=='object'||typeof d.highlights!=='object')throw 0;
   // keep whichever copy of each day is newer, so nothing you wrote since is lost
   const mix=(k,n,ok)=>{const o=get(k);for(const x in n)if(ok.test(x)&&n[x]&&typeof n[x]==='object'&&(n[x].updatedAt||0)>=(o[x]?.updatedAt||0))o[x]=n[x];localStorage.setItem(k,JSON.stringify(o))};
-  mix('devo.entries.v1',d.days,/^\d{4}-\d\d-\d\d$/);mix('bible.hl',d.highlights,/^[a-z0-9-]+$/);location.reload()}
+  mix('devo.entries.v1',d.days,/^\d{4}-\d\d-\d\d$/);mix('bible.hl',d.highlights,/^[a-z0-9-]+$/);if(d.community?.key&&!get('bible.com').key)localStorage.setItem('bible.com',JSON.stringify(d.community));location.reload()}
  catch{$('bmsg').textContent='That file isn’t a backup from this app.'}};
+})()</script>
+<script>(()=>{'use strict';
+/* Community: names, which days were read, and posts are shared. The journal, prayers and highlights never leave the phone. */
+const BASE='https://script.google.com/macros/s/',$=i=>document.getElementById(i),D=window.bibleDays,START='2027-01-01',KEY='bible.com';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const add=(d,n)=>new Date(Date.parse(d+'T00:00Z')+n*864e5).toISOString().slice(0,10),num=d=>Math.round((Date.parse(d)-Date.parse(START))/864e5)+1;
+const today=()=>{const t=D.now();return t<START?START:t>'2027-12-31'?'2027-12-31':t},nice=(d,o)=>new Date(d+'T12:00Z').toLocaleDateString(undefined,Object.assign({timeZone:'UTC',month:'short',day:'numeric'},o));
+const zone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return''}};
+let inv=null,me=null,S=null,day=today(),seen=today(),pick='',replying='',ask=0;
+try{me=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+const err=t=>{$('cerr').textContent=t||''};
+// every community has its own address, in its own leader's Google account
+const find=t=>{let x=/join=([\w-]{20,200})\.([A-Za-z0-9]{4,12})/.exec(t);if(x)return{api:x[1],code:x[2]};x=/\/s\/([\w-]{20,200})\/exec/.exec(t);return x?{api:x[1],code:''}:null};
+const tell=()=>{if(me&&'caches'in window)caches.open('community').then(c=>c.put('address',new Response(BASE+me.api+'/exec'))).catch(()=>{})};
+async function call(fn,a={},api=me&&me.api){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);let o;
+  try{o=await(await fetch(BASE+api+'/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,id:me&&me.id,key:me&&me.key},a)),signal:c.signal})).json()}
+  catch{throw Error('Can’t reach the community. Check your internet and try again.')}finally{clearTimeout(t)}
+  if(o.error){if(o.code==='gone'){me=null;S=null;localStorage.removeItem(KEY);draw()}throw Error(o.error)}
+  return o.ok;
+}
+// a button that waits: one tap at a time, and any problem is said in words
+const busy=(b,f)=>async()=>{if(b.disabled)return;b.disabled=true;err('');try{await f()}catch(e){err(e.message);$('cerr').scrollIntoView({block:'center'})}finally{b.disabled=false}};
+const mine=()=>{const E=D.all();let s='';for(let i=0;i<365;i++){const e=E[add(START,i)];s+=e&&e.read?'1':'0'}return s};
+let sent='',line=Promise.resolve();
+const sync=()=>line=line.catch(()=>{}).then(async()=>{const d=mine();if(!me||d===sent)return;await call('days',{days:d,zone:zone()});sent=d});
+const open=()=>location.hash==='#community';
+async function load(){
+  if(!me)return draw();const n=++ask;if(!S)$('cname').textContent='Opening…';
+  try{await sync();const s=await call('state',{today:today(),day});if(n!==ask)return;S=s;err('');draw()}
+  catch(e){if(n!==ask)return;err(e.message);if(!S)$('cname').textContent='Community'}
+}
+function draw(){
+  $('cout').hidden=!!me;$('cin').hidden=!me||!S;if(!me||!S){if(!me)$('cname').textContent='Community';return}
+  $('cname').textContent=S.name;const n=S.read.length,done=mine()[num(today())-1]==='1';
+  $('cnum').innerHTML=n+' <small>of '+S.size+(S.size===1?' person has':' people have')+' read</small>';$('cbar').style.width=(S.size?n/S.size*100:0)+'%';
+  $('cme').textContent=done?'You’ve read today. Well done, '+S.me.name+'.':'You haven’t marked today’s reading yet, '+S.me.name+'.';$('cgo').hidden=done;
+  $('cwho').innerHTML=S.read.map(x=>'<span>'+esc(x)+'</span>').join('');
+  drawChart();drawPosts();drawLead();
+  $('coff').hidden=!S.me.phone;$('con').textContent=S.me.phone?'Save this time':'Turn on my reminder';if(S.me.time&&document.activeElement!==$('ctime')&&!$('ctime').dataset.t)$('ctime').value=S.me.time;$('cbel').hidden=S.me.leader;
+}
+function drawChart(){
+  const C=S.chart;if(!C.some(x=>x[0]===pick))pick=C[C.length-1][0];
+  const v=C.find(x=>x[0]===pick);$('cro').textContent=nice(pick,{weekday:'short'})+': '+v[1]+' of '+S.size+' read';$('ctop').textContent='Everyone ('+S.size+')';
+  $('cplot').innerHTML=C.map(x=>'<button data-d="'+x[0]+'" aria-pressed="'+(x[0]===pick)+'" aria-label="'+esc(nice(x[0]))+': '+x[1]+' of '+S.size+' read"><i style="height:'+Math.min(100,x[1]/S.size*100)+'%"></i></button>').join('');
+  $('cax').innerHTML=C.length>1?'<span>'+esc(nice(C[0][0]))+'</span><span>'+esc(nice(C[C.length-1][0]))+'</span>':'<span>'+esc(nice(C[0][0]))+'</span>';
+  $('ctab').innerHTML=C.slice().reverse().map(x=>'<tr><td>'+esc(nice(x[0],{weekday:'short'}))+'</td><td>'+x[1]+'</td></tr>').join('');
+}
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+(m<120?' hour ago':' hours ago'):new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+function drawPosts(){
+  if(!S)return;
+  $('cdl').textContent='Day '+num(day)+' · '+nice(day);$('cprev').disabled=day<=START;$('cnext').disabled=day>=today();
+  if(replying||S.day!==day)return;const P=S.posts;
+  const one=p=>'<div class="cpost" data-p="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><small>'+esc(ago(p.at))+'</small><p>'+esc(p.text)+'</p><div class="cact"><button data-a="reply">Reply</button>'+(p.mine||S.me.leader?'<button data-a="del">Delete</button>':'')+'</div>'+(p.to?'':P.filter(x=>x.to===p.id).map(one).join(''))+'</div>';
+  $('cposts').innerHTML=P.filter(p=>!p.to).reverse().map(one).join('')||'<p class="hint">Nobody has shared yet. Be the first.</p>';
+}
+function drawLead(){
+  $('clead').hidden=!S.me.leader;if(!S.me.leader)return;$('ccode').textContent=S.code;const n=num(today());
+  const L=S.people.map(p=>{const d=p.days.padEnd(n,'0'),f=d.indexOf('1')+1,a=Math.min(n,Math.max(1,num(p.joined)),f||n),part=d.slice(a-1);let miss=0;for(let i=n-2;i>=a-1&&d[i]!=='1';i--)miss++;return Object.assign({},p,{read:d[n-1]==='1',got:[...part].filter(x=>x==='1').length,of:part.length,miss,week:d.slice(Math.max(0,n-7))})});
+  L.sort((x,y)=>x.read-y.read||y.miss-x.miss||x.name.localeCompare(y.name));
+  $('cpeople').innerHTML=L.map(p=>'<div class="cper" data-i="'+esc(p.id)+'"><div class="r"><b>'+esc(p.name)+(p.leader?' (leader)':'')+'</b><span class="'+(p.read?'':'n')+'">'+(p.read?'✓ Read today':'Not yet today')+'</span></div><div class="cdots" role="img" aria-label="Last '+p.week.length+' days: read '+[...p.week].filter(x=>x==='1').length+'">'+[...p.week].map(x=>'<i class="'+(x==='1'?'y':'')+'"></i>').join('')+'<span>'+p.got+' of '+p.of+(p.of===1?' day':' days')+(p.miss>1?' · missed the last '+p.miss:'')+'</span></div>'+(p.me?'':'<div class="cact">'+(p.read?'':p.phone?'<button data-a="nudge">Remind</button>':'<button disabled style="color:var(--mut)">Reminders off</button>')+'<button data-a="gone">Remove</button></div>')+'</div>').join('');
+}
+async function invite(t){
+  inv=find(t);$('ccode2').hidden=!inv||!!inv.code;$('cto').textContent='';if(!inv||!inv.code)return;const i=inv;
+  try{const n=await call('about',{code:i.code},i.api);if(inv===i)$('cto').textContent='You’re joining: '+n}catch(e){if(inv===i)$('cto').textContent=e.message}
+}
+$('cc').oninput=()=>{err('');invite($('cc').value)};
+// opened from an invitation link
+const link=()=>{const h=location.hash;if(!h.startsWith('#join='))return;location.replace('#community');if(me)return setTimeout(()=>err(find(h)&&find(h).api===me.api?'':'You’re already in a community. Leave it first if you want to join another one.'),1500);$('cc').value=h.slice(1);$('cinvite').hidden=!!find(h);invite(h);};
+$('cjoin').onclick=busy($('cjoin'),async()=>{if(!inv)throw Error('Paste the invitation from your leader first.');const d=mine(),i=inv,k=await call('join',{name:$('cn').value,code:i.code||$('cc2').value,days:d,zone:zone()},i.api);me=Object.assign({api:i.api},k);tell();sent=d;localStorage.setItem(KEY,JSON.stringify(me));await load()});
+$('cread').onclick=()=>{location.hash='today';scrollTo(0,0)};
+$('cplot').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.d;drawChart();$('cplot').querySelector('[data-d="'+pick+'"]').focus()}};
+$('cplot').onpointerover=e=>{const b=e.target.closest('button');if(b&&e.pointerType==='mouse'&&b.dataset.d!==pick){pick=b.dataset.d;const x=S.chart.find(c=>c[0]===pick);$('cro').textContent=nice(pick,{weekday:'short'})+': '+x[1]+' of '+S.size+' read';for(const q of $('cplot').children)q.setAttribute('aria-pressed',q===b)}};
+const go=n=>{day=add(day,n);replying='';$('cposts').innerHTML='<p class="hint">Opening…</p>';drawPosts();load()};$('cprev').onclick=()=>day>START&&go(-1);$('cnext').onclick=()=>day<today()&&go(1);
+$('cshare').onclick=busy($('cshare'),async()=>{await call('post',{text:$('ctext').value,day});$('ctext').value='';await load()});
+$('cposts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.closest('.cpost'),id=p.dataset.p;
+  if(b.dataset.a==='del'){if(confirm('Delete this post for everyone?'))busy(b,async()=>{await call('unpost',{post:id});await load()})();return}
+  if(b.dataset.a==='reply'){replying='';drawPosts();const q=$('cposts').querySelector('[data-p="'+id+'"]>.cact');replying=id;q.outerHTML='<div class="crep"><textarea maxlength="1000" aria-label="Your reply" placeholder="Your reply…" style="min-height:80px;margin-top:8px"></textarea><div class="go2"><button class="btn gold" data-a="send">Send reply</button><button class="btn ghost" data-a="no">Cancel</button></div></div>';$('cposts').querySelector('.crep textarea').focus();return}
+  if(b.dataset.a==='no'){replying='';drawPosts();return}
+  if(b.dataset.a==='send')busy(b,async()=>{await call('post',{text:p.querySelector('.crep textarea').value,day,to:id});replying='';await load()})()};
+// leaders
+$('cinv').onclick=async()=>{const t='Join '+S.name+' as we read the Bible in one year.\n\n1. Tap this link: '+location.origin+location.pathname+'#join='+me.api+'.'+S.code+'/\n2. Type your name and tap Join.\n3. Go to Today and tap Install, to keep the app on your phone.\n\niPhone: add the app to your Home Screen first, open it there, tap Community, and paste this whole message.';try{await navigator.clipboard.writeText(t);$('clmsg').textContent='Copied. Paste it in WhatsApp.'}catch{$('clmsg').textContent=t}};
+const told=n=>$('clmsg').textContent=n?'Reminder sent to '+n+(n===1?' person.':' people.'):'Nobody to remind: they’ve read, were reminded today already, or have reminders off.';
+$('cnudge').onclick=busy($('cnudge'),async()=>told(await call('nudge')));
+$('cpeople').onclick=e=>{const b=e.target.closest('button'),p=b&&b.closest('.cper');if(!p||!b.dataset.a)return;const name=p.querySelector('b').textContent;
+  if(b.dataset.a==='nudge')busy(b,async()=>told(await call('nudge',{person:p.dataset.i})))();
+  if(b.dataset.a==='gone'&&confirm('Remove '+name+' and everything they posted?'))busy(b,async()=>{await call('remove',{person:p.dataset.i});await load()})()};
+$('cbel').onclick=()=>{const c=prompt('Type the leader code');if(c)busy($('cbel'),async()=>{await call('leader',{code:c});await load()})()};
+$('cleave').onclick=()=>{if(confirm('Leave the community? Your name and posts there will be deleted. Your own journal stays.'))busy($('cleave'),async()=>{await call('remove');me=null;S=null;sent='';localStorage.removeItem(KEY);draw()})()};
+// reminder
+const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+$('ctime').oninput=()=>{$('ctime').dataset.t=1};
+$('con').onclick=busy($('con'),async()=>{const M=$('crmsg');M.textContent='';
+  if(!('PushManager'in window)||!('Notification'in window)){M.textContent=/iPhone|iPad/.test(navigator.userAgent)?'On an iPhone, first add the app to your Home Screen (Share, then “Add to Home Screen”), open it from there, and try again.':'This browser can’t show reminders. Use Chrome.';return}
+  if(!$('ctime').value){M.textContent='Choose a time first.';return}
+  if(await Notification.requestPermission()!=='granted'){M.textContent='Notifications are blocked for this app. Allow them in your phone’s settings, then try again.';return}
+  const g=await navigator.serviceWorker.ready,k=bytes(S.push);let s=await g.pushManager.getSubscription();
+  if(s&&String(new Uint8Array(s.options.applicationServerKey||[]))!==String(k)){await s.unsubscribe();s=null}
+  try{s=s||await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})}catch{M.textContent='Your phone didn’t allow reminders. Check your internet and try again.';return}
+  const first=!S.me.phone;await call('remind',{time:$('ctime').value,phone:s.endpoint,zone:zone(),test:first});delete $('ctime').dataset.t;
+  M.textContent=first?'It’s on. A test notification is on its way to you now.':'Saved.';await load()});
+$('coff').onclick=busy($('coff'),async()=>{await call('remind',{time:'',phone:''});$('crmsg').textContent='Your reminder is off.';await load()});
+// keep it fresh
+const move=()=>{const t=today();if(t!==seen){if(day===seen)day=t;seen=t}},look=()=>{move();if(open())load();else sync().catch(()=>{})};
+addEventListener('hashchange',()=>{link();if(open())look()});$('done').addEventListener('click',()=>setTimeout(()=>sync().catch(()=>{}),50));addEventListener('online',look);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});setInterval(()=>{if(open()&&!document.hidden)look()},90000);if(me&&!me.api)me=null;tell();draw();link();look();
 })()</script>
 </body>
 </html>
