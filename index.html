@@ -100,6 +100,11 @@ body.reading{overflow:hidden}
 .ent em{display:block;margin-top:6px;font-style:normal;font-size:max(11px,calc(14px*var(--z,1)));font-weight:700;color:#6b2f8a}
 #aclose{margin-top:14px}
 #sheet a.opt{display:flex;align-items:center;text-decoration:none;color:inherit;box-sizing:border-box}@media(max-width:350px){.rhead{gap:5px;padding-inline:8px}.rseg button{font-size:max(11px,calc(12.5px*var(--z,1)))}}
+/* compare translations */
+.hacts{flex-wrap:wrap}.cmpb{background:#ffd23f;color:#2b0f3a}
+.cnav{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1;background:#fff;padding:6px 0 8px}.cnav b{flex:1;text-align:center;font-size:max(11px,calc(19px*var(--z,1)));line-height:1.25}.cnav .ic{background:var(--soft)}.cnav .ic:disabled{opacity:.35}
+.cv{border-top:1px solid var(--line);padding:12px 0 14px}.cv h3{display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px!important;color:#c2410c;line-height:1.3}.cv h3 span{flex:1}.cv h3 button{flex:none;min-height:44px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:700;font-size:max(11px,calc(14px*var(--z,1)));padding:0 12px}.cv h3 em{font-style:normal;color:var(--mut);font-size:max(11px,calc(14px*var(--z,1)));font-weight:600}
+.cv p{font-size:var(--rs,20px);line-height:1.5;margin:0;overflow-wrap:break-word}.cv p+p{margin-top:8px}.cv sup{font-size:.62em;font-weight:800;color:#c2410c;margin-right:6px;line-height:0}.cv p.hint{font-size:max(11px,calc(15px*var(--z,1)))}#cmp-copy{margin:4px 0 10px}#cmp-side{text-decoration:none;text-align:center}
 /* the living lantern */
 .lamp .lglow{animation:lglow 1.9s infinite ease-in-out}@keyframes lglow{0%,100%{opacity:1}22%{opacity:.68}45%{opacity:.95}68%{opacity:.6}84%{opacity:.88}}
 .lamp .leaf{fill:#ffe3c4;stroke:#ff7a1a;stroke-width:3;stroke-linejoin:round;transform-box:view-box;transform-origin:256px 374px;opacity:0;animation:leaf 4.5s infinite linear}
@@ -391,7 +396,7 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
   <div class="hbar" id="hbar" hidden>
     <div class="hrow"><b id="hcount"></b><button class="hx" id="hx" aria-label="Unselect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hrow" id="hcols"></div>
-    <div class="hrow"><button class="hbtn" id="hplay">Listen from here</button><button class="hbtn" id="hcopy">Copy</button><button class="hbtn" id="hoff">Remove color</button></div>
+    <div class="hrow hacts"><button class="hbtn cmpb" id="hcmp">Compare</button><button class="hbtn" id="hplay">Listen from here</button><button class="hbtn" id="hcopy">Copy</button><button class="hbtn" id="hoff">Remove color</button></div>
   </div>
   <footer class="rbar">
     <div class="lbar"><i id="lbar"></i></div>
@@ -425,6 +430,7 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
     <div data-pane="voices"><label for="lrate">Speed</label><select id="lrate"><option value="0.7">Very slow</option><option value="0.85">Slower</option><option value="1" selected>Normal</option><option value="1.2">Faster</option><option value="1.5">Fastest</option></select><div id="vlist"></div></div>
     <div data-pane="songs"><label for="mvol">Music volume</label><input type="range" id="mvol" min="5" max="100" value="45"><button class="opt" id="mone" aria-pressed="false"><span>Repeat the same song</span></button><div id="slist"></div></div>
     <div data-pane="trans"><div id="tlist"></div></div>
+    <div data-pane="compare"><div class="cnav"><button class="ic" id="cmp-prev" aria-label="Verse before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="cmp-ref" role="status"></b><button class="ic" id="cmp-next" aria-label="Next verse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="cmp-list"></div><button class="btn ghost wide" id="cmp-copy">Copy all of these</button><a class="btn gold wide" id="cmp-side" target="_blank" rel="noopener">See NIV, NLT, AMP and MSG</a><p class="hint">Those four belong to their publishers, so they open on Bible Gateway, side by side, at this same verse.</p></div>
     <div data-pane="fonts"><label>Text size</label><div class="size"><button id="smin" aria-label="Smaller text">A−</button><output id="sval"></output><button id="smax" aria-label="Bigger text">A+</button></div><div id="flist"></div></div>
   </div>
 </div>
@@ -650,7 +656,7 @@ const TR={kjv:['King James Version','The classic wording'],bsb:['Berean Standard
 const tpt=()=>{const o=parse(passages().at(-1)||'Matthew 1')[0],i=NT.indexOf(o.b.replace(' ','_'));return 'https://www.bible.com/bible/1849/'+(i<0?'MAT.1':NT[i+1]+'.'+o.c1)+'.TPT'};
 let tr=!window.claude&&TR[store('bible.tr')]?store('bible.tr'):'kjv';
 const now=()=>tr+'|'+passages().join('|');
-const book=b=>{const k=tr+b;return books[k]??=fetch((tr==='kjv'?'kjv/':'text/'+tr+'/')+slug(b)+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete books[k];throw e})};
+const book=(b,t=tr)=>{b=slug(b);const k=t+b;return books[k]??=fetch((t==='kjv'?'kjv/':'text/'+t+'/')+b+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete books[k];throw e})};
 const spoken=b=>b.replace(/^1 /,'First ').replace(/^2 /,'Second ').replace(/^3 /,'Third ');
 async function load(){
  const list=passages(),want=now();if(want===refs&&Q.length)return true;
@@ -706,6 +712,27 @@ async function push(k){if(!col)return;if(hb[k]){hb[k]=2;return}hb[k]=1;const sen
 COL.forEach(c=>{const b=el('button');b.dataset.c=c;b.setAttribute('aria-label','Highlight '+c);b.onclick=()=>color(c);$('hcols').append(b)});
 $('hoff').onclick=()=>color(null);$('hx').onclick=unpick;$('hplay').onclick=()=>{const i=Math.min(...sel);unpick();touched=0;play(i)};
 $('hcopy').onclick=async()=>{const a=[...sel].sort((x,y)=>x-y).map(i=>Q[i].text+' ('+Q[i].ref+' '+tr.toUpperCase()+')').join('\n');let ok=true;try{await navigator.clipboard.writeText(a)}catch{ok=false}$('hcount').textContent=ok?'Copied':'Copying isn’t allowed here'};
+/* compare: the verses you picked, in every translation inside the app */
+let cv=[],cturn=0;
+async function compare(){const me=++cturn,one=cv.length===1,i0=Q.indexOf(cv[0]),L=Q.filter(q=>!q.head);
+ // "Genesis 1:3–5" for verses in a row, each group by itself otherwise
+ const groups=[];for(const q of cv){const g=groups.at(-1);if(g&&g.doc===q.doc&&g.z+1===q.n)g.z=q.n;else groups.push({doc:q.doc,ref:q.ref,a:q.n,z:q.n})}const refs2=groups.map(g=>g.ref+(g.z>g.a?'–'+g.z:''));
+ $('cmp-ref').textContent=refs2.join('; ');$('cmp-prev').hidden=$('cmp-next').hidden=!one;$('cmp-prev').disabled=L[0]===cv[0];$('cmp-next').disabled=L.at(-1)===cv[0];
+ $('cmp-side').href='https://www.biblegateway.com/passage/?search='+encodeURIComponent(refs2.join('; ').replace(/–/g,'-'))+'&version='+encodeURIComponent('NIV;NLT;AMP;MSG');$('cmp-copy').textContent='Copy all of these';
+ const keys=[tr,...Object.keys(TR).filter(k=>k!==tr)],out={};
+ const boxes=keys.map(k=>{const h=el('h3',{},el('span',{textContent:TR[k][0]}));if(k===tr)h.append(el('em',{textContent:'You’re reading this'}));else{const b=el('button',{textContent:'Read this'});b.setAttribute('aria-label','Read in the '+TR[k][0]);b.onclick=()=>{const i=Q.indexOf(cv[0]);closeSheet();unpick();if(!on&&i>=0)pos=i;swap(k)};h.append(b)}return el('div',{className:'cv'},h,el('p',{className:'hint',textContent:'Opening…'}))});
+ $('cmp-list').replaceChildren(...boxes);
+ $('cmp-copy').onclick=async()=>{const t=refs2.join('; ')+'\n\n'+keys.filter(k=>out[k]).map(k=>TR[k][0]+'\n'+out[k]).join('\n\n');try{await navigator.clipboard.writeText(t);$('cmp-copy').textContent='Copied'}catch{$('cmp-copy').textContent='Copying isn’t allowed here'}};
+ await Promise.all(keys.map(async(k,i)=>{let P;try{const T=await Promise.all(cv.map(async q=>{const m=/^(.*)-(\d+)$/.exec(q.doc);return (await book(m[1],k))[m[2]-1]?.[q.n-1]||''}));if(me!==cturn)return;
+   if(T.some(Boolean))out[k]=T.map((t,j)=>t&&(one?t:cv[j].n+' '+t)).filter(Boolean).join('\n');
+   P=T.map((t,j)=>t?el('p',{},...(one?[]:[el('sup',{textContent:cv[j].n})]),t):el('p',{className:'hint',textContent:(one?'This verse':'Verse '+cv[j].n)+' isn’t in the main text of this translation.'}))}
+  catch{if(me!==cturn)return;P=[el('p',{className:'hint',textContent:'This one needs the internet the first time.'})]}
+  boxes[i].replaceChildren(boxes[i].firstChild,...P)}))}
+$('hcmp').hidden=!!window.claude;$('hcmp').onclick=()=>{cv=[...sel].sort((x,y)=>x-y).map(i=>Q[i]);sheet('compare',$('hcmp'));compare()};
+const cstep=d=>{const L=Q.filter(q=>!q.head),q=L[L.indexOf(cv[0])+d];if(!q)return;cv=[q];compare();$('sheet').querySelector('.shbody').scrollTop=0;
+ // the page behind follows, so closing leaves you at the verse you compared last
+ unpick();const i=Q.indexOf(q);pick(i);touched=Date.now();body.scrollTop=body.children[i].offsetTop-body.clientHeight*.28};
+$('cmp-prev').onclick=()=>cstep(-1);$('cmp-next').onclick=()=>cstep(1);
 const hbox=el('div',{id:'hls'});$('list').after(hbox);
 function hlist(){const a=Object.values(H).flatMap(d=>Object.values(d.v||{})).sort((x,y)=>y.at-x.at);
  hbox.replaceChildren(...(a.length?[el('h2',{textContent:'Highlighted verses'}),...a.slice(0,300).map(x=>{const p=el('p',{},el('b',{textContent:x.ref+(TR[x.tr]?' ('+x.tr.toUpperCase()+')':'')}),x.t);p.dataset.c=COL.includes(x.c)?x.c:'yellow';return p})]:[]))}
@@ -891,12 +918,12 @@ async function swap(t){if(t===tr)return;const was=on,q=Q[pos],top=Q.findIndex((x
  body.replaceChildren(el('div',{className:'rmsg',textContent:'Opening the passage…'}));await show(null);if(!Q.length||now()!==refs)return;
  let i=seen?Q.findIndex(x=>x.doc===seen.doc&&x.n>=seen.n&&!!x.head===!!seen.head):0;if(i<0)i=0;body.scrollTop=i?body.children[i].offsetTop-10:0;seg();if(was)play(i);else{pos=i;$('ltitle').textContent=Q[i].ref||Q[i].head;say(TR[tr][0]);mark()}}
 function trans(){$('trb').hidden=!!window.claude;$('trb').firstElementChild.textContent=tr.toUpperCase();$('trb').setAttribute('aria-label','Translation: '+TR[tr][0]);
- $('tlist').replaceChildren(el('h3',{textContent:'Read and listen here'}),...Object.keys(TR).map(k=>opt(k.toUpperCase()+' · '+TR[k][0],TR[k][1],k===tr,()=>{closeSheet();swap(k)})),
+ $('tlist').replaceChildren(el('p',{className:'hint',textContent:'To see a verse in all of these together, tap the verse, then Compare.'}),el('h3',{textContent:'Read and listen here'}),...Object.keys(TR).map(k=>opt(k.toUpperCase()+' · '+TR[k][0],TR[k][1],k===tr,()=>{closeSheet();swap(k)})),
   el('h3',{textContent:'Opens a website'}),el('p',{className:'hint',textContent:'These belong to their publishers, so they can’t be inside this app.'}),...Object.keys(OUT).map(k=>{const u=new URL($('openlink').href);u.searchParams.set('version',k);const a=el('a',{className:'opt',href:k==='TPT'?tpt():u.href,target:'_blank',rel:'noopener'},el('span',{textContent:k+' · '+OUT[k]},el('small',{textContent:k==='TPT'?'Bible.com, New Testament reading only':'Bible Gateway'})));return a}))}
 if(!window.claude)say(TR[tr][0]);
 
 /* sheets */
-var NAMES={voices:'Voice',songs:'Music',fonts:'Font and size',remind:'Reading reminder',ask:'Did you practice it?',trans:'Translation'};var from=null;
+var NAMES={voices:'Voice',songs:'Music',fonts:'Font and size',remind:'Reading reminder',ask:'Did you practice it?',trans:'Translation',compare:'Compare'};var from=null;
 function sheet(n,b){from=b;all('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==n);$('shname').textContent=NAMES[n];if(n==='fonts'){F.all();fonts()}if(n==='voices')voices();if(n==='trans')trans();$('sheet').hidden=$('shade').hidden=false;document.querySelector('.shbody').scrollTop=0;$('shx').focus()}
 function closeSheet(){if($('sheet').hidden)return;if(asking){store('bible.asked',days.now());asking=''}$('sheet').hidden=$('shade').hidden=true;from?.focus({preventScroll:true})}
 all('[data-sheet]').forEach(b=>b.onclick=()=>sheet(b.dataset.sheet,b));$('shx').onclick=$('shade').onclick=closeSheet;
