@@ -171,6 +171,8 @@ h1.vt{font-size:max(11px,calc(clamp(32px,8vw,44px)*var(--z,1)));margin:4px 0 16p
 .tabs a{flex:1 1 auto}
 .ceh{font-size:max(11px,calc(20px*var(--z,1)));font-weight:800;margin:26px 0 10px}.cseg{display:flex;gap:6px;background:var(--soft);border-radius:14px;padding:5px;margin-bottom:12px}.cseg button{flex:1;min-height:42px;border:0;border-radius:10px;background:none;font-weight:700}.cseg button[aria-pressed=true]{background:#2b0f3a;color:#fff}
 .cact{flex-wrap:wrap}.cact button{display:inline-flex;align-items:center;gap:6px}.cact svg{flex:none}.cact [data-a=like] svg{fill:none}.cact [data-a=like][aria-pressed=true] svg{fill:var(--act)}.cby{font-size:max(11px,calc(14px*var(--z,1)));color:var(--mut);overflow-wrap:anywhere}
+
+.cgrp{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cgrp[hidden]{display:none}.cgrp button{max-width:100%;border:2px solid transparent;background:var(--soft);border-radius:999px;min-height:44px;padding:6px 16px;font-weight:700;font-size:max(11px,calc(15px*var(--z,1)));text-align:left;overflow-wrap:anywhere}.cgrp button[aria-pressed=true]{background:#2b0f3a;color:#fff}.cgrp .n{background:none;border-color:var(--line);color:var(--act)}#cback{margin-top:12px;text-align:left;max-width:100%;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -355,6 +357,7 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
 <section id="community">
   <h1 class="vt" id="cname">Community</h1>
   <p class="cerr" id="cerr" role="alert"></p>
+  <div class="cgrp" id="cgrp" role="group" aria-label="My groups" hidden></div><button class="clink" id="cback" hidden></button>
   <div id="cout" hidden>
     <div class="card"><h2>Read the Bible together</h2><p>See who has read today, share what you learned, and get a reminder at your own reading time.</p>
       <label for="cn">Your name</label><input type="text" id="cn" maxlength="40" autocomplete="name">
@@ -374,8 +377,8 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
     <div class="card" id="clead" hidden><h2>Leader: follow up</h2><p class="hint" id="cnew" hidden style="font-weight:700;color:var(--ink)">Your community is ready. Tap “Send the invitation” to bring your people in.</p><p class="hint">Only leaders see this part.</p><p style="margin-top:12px">Group code</p><div class="ccode" id="ccode"></div>
       <div class="go2"><button class="btn gold" id="cinv">Send the invitation</button><button class="btn ghost" id="cren">Change the group’s name</button><button class="btn ghost" id="cnudge">Send a reminder</button><button class="btn ghost" id="clink">Copy my leader link</button></div><p class="hint" style="margin-top:12px">The reminder goes to those who haven’t read today.</p><p class="hint" id="clmsg" role="status"></p><div id="cpeople" style="margin-top:14px"></div></div>
     <div class="card"><h2>Our progress</h2><p class="hint">How many people read each day</p><div class="cread" id="cro" aria-live="polite"></div><div class="ctop" id="ctop"></div><div class="cplot" id="cplot"></div><div class="cax" id="cax"></div><details><summary>Show as a table</summary><table><thead><tr><th>Day</th><th>People who read</th></tr></thead><tbody id="ctab"></tbody></table></details></div>
-    <div class="card"><h2>My reading time</h2><p class="hint">Your phone tells you when it’s time. If you’ve already read that day, it stays quiet.</p><label for="ctime">Remind me every day at</label><input type="time" id="ctime" value="06:00"><div class="go2"><button class="btn gold" id="con">Turn on my reminder</button><button class="btn ghost" id="coff" hidden>Turn it off</button></div><p class="hint" id="crmsg" role="status"></p></div>
-    <div class="go2"><button class="clink" id="cbel">I’m a leader</button><button class="clink" id="cleave">Leave the community</button></div>
+    <div class="card"><h2>My reading time</h2><p class="hint">Your phone tells you when it’s time. If you’ve already read that day, it stays quiet.<span id="crone" hidden> One reminder covers all your groups.</span></p><label for="ctime">Remind me every day at</label><input type="time" id="ctime" value="06:00"><div class="go2"><button class="btn gold" id="con">Turn on my reminder</button><button class="btn ghost" id="coff" hidden>Turn it off</button></div><p class="hint" id="crmsg" role="status"></p></div>
+    <div class="go2"><button class="clink" id="cbel">I’m a leader</button><button class="clink" id="cleave">Leave this group</button></div>
   </div>
 </section>
 </div></main>
@@ -982,13 +985,14 @@ inst.onclick=async()=>{if(ev){ev.prompt();await ev.userChoice;ev=null;inst.hidde
 addEventListener('appinstalled',()=>inst.hidden=true);
 if(!app&&/iPhone|iPad/.test(navigator.userAgent))inst.hidden=false;
 window.saveFile=(name,data,type)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
-$('bsave').onclick=()=>{const d={app:'my-bible',days:get('devo.entries.v1'),highlights:get('bible.hl'),community:get('bible.com')};window.saveFile('my-bible-backup-'+window.bibleDays.now()+'.json',JSON.stringify(d),'application/json');$('bmsg').textContent='Backup saved in your Downloads.'};
+$('bsave').onclick=()=>{const d={app:'my-bible',days:get('devo.entries.v1'),highlights:get('bible.hl'),community:get('bible.com'),communities:get('bible.coms')};window.saveFile('my-bible-backup-'+window.bibleDays.now()+'.json',JSON.stringify(d),'application/json');$('bmsg').textContent='Backup saved in your Downloads.'};
 $('bload').onclick=()=>$('bfile').click();
 $('bfile').onchange=async()=>{const f=$('bfile').files[0];$('bfile').value='';if(!f)return;
  try{const d=JSON.parse(await f.text());if(d.app!=='my-bible'||typeof d.days!=='object'||typeof d.highlights!=='object')throw 0;
   // keep whichever copy of each day is newer, so nothing you wrote since is lost
   const mix=(k,n,ok)=>{const o=get(k);for(const x in n)if(ok.test(x)&&n[x]&&typeof n[x]==='object'&&(n[x].updatedAt||0)>=(o[x]?.updatedAt||0))o[x]=n[x];localStorage.setItem(k,JSON.stringify(o))};
-  mix('devo.entries.v1',d.days,/^\d{4}-\d\d-\d\d$/);mix('bible.hl',d.highlights,/^[a-z0-9-]+$/);if(d.community?.key&&!get('bible.com').key)localStorage.setItem('bible.com',JSON.stringify(d.community));location.reload()}
+  mix('devo.entries.v1',d.days,/^\d{4}-\d\d-\d\d$/);mix('bible.hl',d.highlights,/^[a-z0-9-]+$/);if(d.community?.key&&!get('bible.com').key)localStorage.setItem('bible.com',JSON.stringify(d.community));
+  if(Array.isArray(d.communities)){const L=get('bible.coms'),all=Array.isArray(L)?L:[];for(const m of d.communities)if(m&&m.api&&m.key&&!all.some(x=>x.id===m.id))all.push(m);localStorage.setItem('bible.coms',JSON.stringify(all))}location.reload()}
  catch{$('bmsg').textContent='That file isn’t a backup from this app.'}};
 })()</script>
 <script>(()=>{'use strict';
@@ -1000,15 +1004,30 @@ const today=()=>{const t=D.now();return t<START?START:t>'2027-12-31'?'2027-12-31
 const zone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return''}};
 let inv=null,me=null,S=null,day=today(),seen=today(),pick='',replying='',ask=0,mode='latest',many=8;const want=()=>mode==='latest'?'latest':day;
 try{me=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+// a person can be in several groups. 'all' holds them, 'me' is the one on the screen
+let all=[],rem=null,adding=false;try{const L=JSON.parse(localStorage.getItem('bible.coms')||'[]');if(Array.isArray(L))all=L.filter(x=>x&&x.api&&x.key)}catch{}try{rem=JSON.parse(localStorage.getItem('bible.comr')||'null')}catch{}
+if(me&&!me.api)me=null;if(me){const i=all.findIndex(x=>x.api===me.api&&x.id===me.id);if(i<0)all.push(me);else me=all[i]}else me=all[0]||null;
+const states=new Map(),drafts=new Map(),sentTo=new Map();
+const save=()=>{if(me)localStorage.setItem(KEY,JSON.stringify(me));else localStorage.removeItem(KEY);localStorage.setItem('bible.coms',JSON.stringify(all));if(rem)localStorage.setItem('bible.comr',JSON.stringify(rem));else localStorage.removeItem('bible.comr');tell()};
+function show(m){if(me)drafts.set(me,$('ctext').value);me=m;S=m&&states.get(m)||null;ask++;adding=false;mode='latest';day=today();many=8;pick='';replying='';fresh=false;$('ctext').value=m&&drafts.get(m)||'';$('crmsg').textContent=$('clmsg').textContent='';delete $('ctime').dataset.t;err('');save();draw()}
+// left, or taken out by a leader: only that group goes, and the daily reminder moves to another one
+function drop(m){if(!all.includes(m))return;all=all.filter(x=>x!==m);states.delete(m);const r=rem&&rem.id===m.id?rem:null;if(r)rem=null;if(me===m){me=null;show(all[0]||null);if(me&&open())load()}else{save();draw()}
+  const next=r&&all.find(x=>x.api===m.api);if(next)phoneOf().then(async p=>{if(!p)return;await call('remind',{time:r.time,phone:p,zone:zone()},0,next);rem={time:r.time,id:next.id};save();if(me===next)load()}).catch(()=>{})}
+const phoneOf=async()=>{try{return(await(await navigator.serviceWorker.ready).pushManager.getSubscription())?.endpoint||''}catch{return''}};
+// one reading time rings once, whichever groups you are in. The other groups only know the phone, so their leaders can still send a reminder
+async function tidy(m,s){
+  const own=rem&&all.find(x=>x.id===rem.id);
+  if(!own||own===m){const t=s.me.phone&&s.me.time?{time:s.me.time,id:m.id}:null;if(JSON.stringify(t)!==JSON.stringify(rem)){rem=t;save()}return}
+  if(own.api!==m.api||s.me.phone&&!s.me.time)return;const p=await phoneOf();if(!p||!all.includes(m))return;await call('remind',{time:'',phone:p,zone:zone()},0,m);s.me.phone=true;s.me.time='';if(S===s)draw()}
 const err=t=>{$('cerr').textContent=t||''};
 // every community has its own address, in its own leader's Google account
 const find=t=>{let x=/join=([\w-]{20,200})\.([A-Za-z0-9]{4,12})/.exec(t);if(x)return{api:x[1],code:x[2]};x=/\/s\/([\w-]{20,200})\/exec/.exec(t);return x?{api:x[1],code:''}:null};
-const tell=()=>{if(me&&'caches'in window)caches.open('community').then(c=>Promise.all([c.put('address',new Response(BASE+me.api+'/exec')),c.put('group',new Response(me.g||''))])).catch(()=>{})};
-async function call(fn,a={},api=me&&me.api){
+const tell=()=>{if('caches'in window)caches.open('community').then(c=>Promise.all([c.put('groups',new Response(JSON.stringify({time:rem&&rem.time||'',list:all.map(x=>[BASE+x.api+'/exec',x.g||''])}))),...(me?[c.put('address',new Response(BASE+me.api+'/exec')),c.put('group',new Response(me.g||''))]:[])])).catch(()=>{})};
+async function call(fn,a={},api,m=me){api=api||m.api;
   const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);let o;
-  try{o=await(await fetch(BASE+api+'/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,id:me&&me.id,key:me&&me.key,g:me&&me.g},a)),signal:c.signal})).json()}
+  try{o=await(await fetch(BASE+api+'/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign(m?{fn,id:m.id,key:m.key,g:m.g}:{fn},a)),signal:c.signal})).json()}
   catch{throw Error('Can’t reach the community. Check your internet and try again.')}finally{clearTimeout(t)}
-  if(o.error){if(o.code==='gone'){me=null;S=null;localStorage.removeItem(KEY);draw()}throw Error(o.error)}
+  if(o.error){if(o.code==='gone'&&m)drop(m);throw Error(o.error)}
   return o.ok;
 }
 // a button that waits: one tap at a time, and any problem is said in words
@@ -1016,22 +1035,26 @@ const busy=(b,f)=>async()=>{if(b.disabled)return;b.disabled=true;err('');try{awa
 const mine=()=>{const E=D.all();let s='';for(let i=0;i<365;i++){const e=E[add(START,i)];s+=e&&e.read?'1':'0'}return s};
 // an iPhone keeps the installed app apart from Safari, so the same person joins twice there
 const from=()=>!/iPhone|iPad/.test(navigator.userAgent)?'':navigator.standalone||matchMedia('(display-mode: standalone)').matches?'app':'safari';
-let sent='',line=Promise.resolve();
-const sync=()=>line=line.catch(()=>{}).then(async()=>{const d=mine();if(!me||d===sent)return;await call('days',{days:d,zone:zone()});sent=d});
+let line=Promise.resolve(),rest=Promise.resolve();
+// a day marked read counts in every group: first the one on the screen, then the others quietly
+const send=async m=>{const d=mine();if(!m||!all.includes(m)||sentTo.get(m)===d)return;await call('days',{days:d,zone:zone()},0,m);sentTo.set(m,d)};
+const sync=()=>{const m=me;line=line.catch(()=>{}).then(()=>send(m));for(const x of all)if(x!==m)rest=rest.then(()=>send(x)).catch(()=>{});return line};
 const open=()=>location.hash==='#community';
 async function load(){
-  if(!me)return draw();const n=++ask;if(!S)$('cname').textContent='Opening…';
-  try{await sync();const s=await call('state',{today:today(),day:want()});if(n!==ask)return;S=s;err('');draw()}
+  if(!me||adding)return draw();const n=++ask,m=me;if(!S)$('cname').textContent='Opening…';
+  try{await sync();const s=await call('state',{today:today(),day:want()});if(n!==ask||me!==m)return;S=s;states.set(m,s);if(m.name!==s.name||m.n!==s.me.name){m.name=s.name;m.n=s.me.name;save()}err('');draw();tidy(m,s).catch(()=>{})}
   catch(e){if(n!==ask)return;err(e.message);if(!S)$('cname').textContent='Community'}
 }
 function draw(){
-  $('cout').hidden=!!me;$('cin').hidden=!me||!S;if(!me||!S){if(!me)$('cname').textContent='Community';return}
+  $('cout').hidden=!!me&&!adding;$('cin').hidden=!me||!S||adding;$('cgrp').hidden=!me||adding;$('cback').hidden=!me||!adding;
+  $('cgrp').innerHTML=(all.length>1?all.map((x,i)=>'<button data-i="'+i+'" aria-pressed="'+(x===me)+'">'+esc(x.name||'My group')+'</button>').join(''):'')+'<button data-i="new" class="n">+ Add a group</button>';$('crone').hidden=all.length<2;
+  if(adding){$('cname').textContent='Add a group';$('cback').textContent='‹ Back to '+(me&&me.name||'my group');return}if(!me||!S){if(!me)$('cname').textContent='Community';return}
   $('cname').textContent=S.name;const n=S.read.length,done=mine()[num(today())-1]==='1';
   $('cnum').innerHTML=n+' <small>of '+S.size+(S.size===1?' person has':' people have')+' read</small>';$('cbar').style.width=(S.size?n/S.size*100:0)+'%';
   $('cme').textContent=done?'You’ve read today. Well done, '+S.me.name+'.':'You haven’t marked today’s reading yet, '+S.me.name+'.';$('cgo').hidden=done;
   $('cwho').innerHTML=S.read.map(x=>'<span>'+esc(x)+'</span>').join('');
   drawChart();drawPosts();drawLead();
-  $('coff').hidden=!S.me.phone;$('con').textContent=S.me.phone?'Save this time':'Turn on my reminder';if(S.me.time&&document.activeElement!==$('ctime')&&!$('ctime').dataset.t)$('ctime').value=S.me.time;$('cbel').hidden=S.me.leader;
+  $('coff').hidden=!S.me.phone;$('con').textContent=S.me.phone?'Save this time':'Turn on my reminder';{const t=S.me.time||S.me.phone&&rem&&rem.time;if(t&&document.activeElement!==$('ctime')&&!$('ctime').dataset.t)$('ctime').value=t}$('cbel').hidden=S.me.leader;
 }
 function drawChart(){
   const C=S.chart;if(!C.some(x=>x[0]===pick))pick=C[C.length-1][0];
@@ -1064,19 +1087,25 @@ function drawLead(){
 }
 async function invite(t){
   inv=find(t);$('ccode2').hidden=!inv||!!inv.code;$('cto').textContent='';$('cown').hidden=!inv||inv.api!==HUB;if(!inv||!inv.code)return;const i=inv;
-  try{const n=await call('about',{code:i.code},i.api);if(inv===i)$('cto').textContent='You’re joining: '+n}catch(e){if(inv===i)$('cto').textContent=e.message}
+  try{const n=await call('about',{code:i.code},i.api,null);if(inv===i)$('cto').textContent=all.some(x=>x.api===i.api&&x.name===n)?'You’re already in '+n+'.':'You’re joining: '+n}catch(e){if(inv===i)$('cto').textContent=e.message}
 }
 $('cc').oninput=()=>{err('');invite($('cc').value)};
+// the joining page, also for somebody who already has a group
+function form(){adding=!!me;ask++;starting(false);$('cc').value=$('cc2').value='';$('cinvite').hidden=false;invite('');const n=all.find(x=>x.n);if(n)for(const i of['cn','csn'])if(!$(i).value)$(i).value=n.n;err('');draw()}
+$('cgrp').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i==='new'){form();scrollTo(0,0);return}const m=all[+b.dataset.i];if(m&&m!==me){show(m);load();$('cgrp').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}};
+$('cback').onclick=()=>{adding=false;err('');draw();load()};
+// takes the new place. If this phone was in that group already, the second place is given back
+async function enter(api,k,d,x){const m=Object.assign({api},k,x),had=all.find(y=>y.api===api&&(y.g||'main')===(k.g||'main'));if(had&&had.id!==k.id){if(x.code)await call('leader',{code:x.code},0,had).catch(()=>{});await call('remove',{},0,m).catch(()=>{});show(had);return load()}if(had)all=all.filter(y=>y!==had);all.push(m);sentTo.set(m,d);show(m);await load()}
 // opened from an invitation link
-const link=()=>{const h=location.hash;if(h==='#start'){location.replace('#community');if(!me){starting(true);setTimeout(()=>$('cstart').scrollIntoView({block:'start'}),300)}return}if(!h.startsWith('#join='))return;location.replace('#community');if(me)return setTimeout(()=>err(find(h)&&find(h).api===me.api?'':'You’re already in a community. Leave it first if you want to join another one.'),1500);$('cc').value=h.slice(1);$('cinvite').hidden=!!find(h);invite(h);};
-$('cjoin').onclick=busy($('cjoin'),async()=>{if(!inv)throw Error('Paste the invitation from your leader first.');const d=mine(),i=inv,k=await call('join',{name:$('cn').value,code:i.code||$('cc2').value,days:d,zone:zone(),from:from()},i.api);me=Object.assign({api:i.api},k);tell();sent=d;localStorage.setItem(KEY,JSON.stringify(me));await load()});
+const link=()=>{const h=location.hash;if(h==='#start'){location.replace('#community');form();starting(true);setTimeout(()=>$('cstart').scrollIntoView({block:'start'}),300);return}if(!h.startsWith('#join='))return;location.replace('#community');const f=find(h),had=f&&all.find(x=>x.api===f.api&&x.code&&x.code===f.code);if(had){if(had!==me||adding)show(had);return}form();$('cc').value=h.slice(1);$('cinvite').hidden=!!find(h);invite(h);};
+$('cjoin').onclick=busy($('cjoin'),async()=>{if(!inv)throw Error('Paste the invitation from your leader first.');const d=mine(),i=inv,k=await call('join',{name:$('cn').value,code:i.code||$('cc2').value,days:d,zone:zone(),from:from()},i.api,null);await enter(i.api,k,d,{code:i.code||$('cc2').value.trim().toUpperCase()})});
 const starting=on=>{$('cs1').hidden=on;$('cs2').hidden=!on};let fresh=false;$('csopen').onclick=()=>{starting(true);$('csn').focus()};
-$('cscreate').onclick=busy($('cscreate'),async()=>{const b=$('cscreate'),d=mine();b.textContent='Creating… about 10 seconds';try{const k=await call('create',{name:$('csn').value,group:$('csg').value,days:d,zone:zone()},HUB);me=Object.assign({api:HUB},k);sent=d;localStorage.setItem(KEY,JSON.stringify(me));tell();fresh=true;await load();$('clead').scrollIntoView({block:'start'})}finally{b.textContent='Create my community'}});
+$('cscreate').onclick=busy($('cscreate'),async()=>{const b=$('cscreate'),d=mine();b.textContent='Creating… about 10 seconds';try{const k=await call('create',{name:$('csn').value,group:$('csg').value,days:d,zone:zone()},HUB,null);await enter(HUB,k,d,{name:$('csg').value.trim()});fresh=true;draw();$('csg').value='';$('clead').scrollIntoView({block:'start'})}finally{b.textContent='Create my community'}});
 $('cread').onclick=()=>{location.hash='today';scrollTo(0,0)};
 $('cplot').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.d;drawChart();$('cplot').querySelector('[data-d="'+pick+'"]').focus()}};
 $('cplot').onpointerover=e=>{const b=e.target.closest('button');if(b&&e.pointerType==='mouse'&&b.dataset.d!==pick){pick=b.dataset.d;const x=S.chart.find(c=>c[0]===pick);$('cro').textContent=nice(pick,{weekday:'short'})+': '+x[1]+' of '+S.size+' read';for(const q of $('cplot').children)q.setAttribute('aria-pressed',q===b)}};
 const go=(n,m='day')=>{mode=m;many=8;if(m==='latest')day=today();else day=add(day,n);replying='';$('cposts').innerHTML='<p class="hint">Opening…</p>';$('cmo').hidden=true;drawPosts();load()};$('cvl').onclick=()=>mode!=='latest'&&go(0,'latest');$('cvd').onclick=()=>mode==='latest'&&go(0);$('cmore').onclick=()=>{many+=10;drawPosts()};$('cprev').onclick=()=>day>START&&go(-1);$('cnext').onclick=()=>day<today()&&go(1);
-$('cshare').onclick=busy($('cshare'),async()=>{const v=$('ctext').value.trim(),d=mode==='latest'?today():day,id=await call('post',{text:v,day:d});$('ctext').value='';shown(id,v,d,'');await load()});
+$('cshare').onclick=busy($('cshare'),async()=>{const v=$('ctext').value.trim(),d=mode==='latest'?today():day,m=me,id=await call('post',{text:v,day:d});if(me!==m){drafts.delete(m);return}$('ctext').value='';shown(id,v,d,'');await load()});
 // your own words show the moment they are accepted
 const shown=(id,text,d,to)=>{if(S.posts.some(p=>p.id===id))return;S.posts.push({id,name:S.me.name,mine:true,day:d,liked:false,likes:[],text,at:Date.now(),to});drawPosts()};
 $('cposts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.closest('.cpost'),id=p.dataset.p;
@@ -1084,7 +1113,7 @@ $('cposts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=
   if(b.dataset.a==='like')return like(id);
   if(b.dataset.a==='reply'){replying='';drawPosts();const q=$('cposts').querySelector('[data-p="'+id+'"]>.cact');replying=id;q.outerHTML='<div class="crep"><textarea maxlength="1000" aria-label="Your comment" placeholder="Write a comment…" style="min-height:80px;margin-top:8px"></textarea><div class="go2"><button class="btn gold" data-a="send">Post comment</button><button class="btn ghost" data-a="no">Cancel</button></div></div>';$('cposts').querySelector('.crep textarea').focus();return}
   if(b.dataset.a==='no'){replying='';drawPosts();return}
-  if(b.dataset.a==='send')busy(b,async()=>{const v=p.querySelector('.crep textarea').value.trim(),o=S.posts.find(x=>x.id===id)||{},d=o.day||day,n=await call('post',{text:v,day:d,to:id});replying='';shown(n,v,d,o.to||id);await load()})()};
+  if(b.dataset.a==='send')busy(b,async()=>{const v=p.querySelector('.crep textarea').value.trim(),o=S.posts.find(x=>x.id===id)||{},d=o.day||day,m=me,n=await call('post',{text:v,day:d,to:id});if(me!==m)return;replying='';shown(n,v,d,o.to||id);await load()})()};
 // leaders
 $('cinv').onclick=async()=>{const t=['*Join '+S.name+' as we read the Bible in one year*','','1. Tap this link to join: '+location.origin+location.pathname+'#join='+me.api+'.'+S.code+'/','2. Type your name and tap *Join the community*.','3. Tap *Today* at the bottom of the page.','4. *Android:* tap *Install on this phone*.','5. *iPhone (in Safari):* tap the Share button, then *Add to Home Screen*. Open the app from the lantern icon. If it asks you to join again, tap *Community*, paste this message under *Invitation*, and type the same name.'].join('\n');if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);$('clmsg').textContent='Copied. Paste it in WhatsApp.'}catch{$('clmsg').textContent=t}};
@@ -1096,7 +1125,7 @@ $('cpeople').onclick=e=>{const b=e.target.closest('button'),p=b&&b.closest('.cpe
   if(b.dataset.a==='gone'&&confirm('Remove '+name+' and everything they posted?'))busy(b,async()=>{await call('remove',{person:p.dataset.i});await load()})()};
 $('cren').onclick=()=>{const c=prompt('What is your group called?',S.name);if(c)busy($('cren'),async()=>{await call('rename',{name:c});await load()})()};
 $('cbel').onclick=()=>{const c=prompt('Type the leader code');if(c)busy($('cbel'),async()=>{await call('leader',{code:c});await load()})()};
-$('cleave').onclick=()=>{if(confirm('Leave the community? Your name and posts there will be deleted. Your own journal stays.'))busy($('cleave'),async()=>{await call('remove');me=null;S=null;sent='';localStorage.removeItem(KEY);draw()})()};
+$('cleave').onclick=()=>{if(confirm('Leave '+S.name+'? Your name and posts there will be deleted. Your own journal stays.'))busy($('cleave'),async()=>{const m=me;await call('remove');drop(m)})()};
 // reminder
 const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 $('ctime').oninput=()=>{$('ctime').dataset.t=1};
@@ -1107,18 +1136,19 @@ $('con').onclick=busy($('con'),async()=>{const M=$('crmsg');M.textContent='';
   const g=await navigator.serviceWorker.ready,k=bytes(S.push);let s=await g.pushManager.getSubscription();
   if(s&&String(new Uint8Array(s.options.applicationServerKey||[]))!==String(k)){await s.unsubscribe();s=null}
   try{s=s||await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})}catch{M.textContent='Your phone didn’t allow reminders. Check your internet and try again.';return}
-  const first=!S.me.phone;await call('remind',{time:$('ctime').value,phone:s.endpoint,zone:zone(),test:first});delete $('ctime').dataset.t;
+  const first=!S.me.phone,m=me,time=$('ctime').value;await call('remind',{time,phone:s.endpoint,zone:zone(),test:first});rem={time,id:m.id};save();
+  await Promise.all(all.filter(x=>x!==m).map(x=>call('remind',{time:'',phone:x.api===m.api?s.endpoint:'',zone:zone()},0,x).then(()=>states.delete(x)).catch(()=>{})));delete $('ctime').dataset.t;
   M.textContent=first?'It’s on. A test notification is on its way to you now.':'Saved.';await load()});
-$('coff').onclick=busy($('coff'),async()=>{await call('remind',{time:'',phone:''});$('crmsg').textContent='Your reminder is off.';await load()});
+$('coff').onclick=busy($('coff'),async()=>{const m=me;await call('remind',{time:'',phone:''});rem=null;save();await Promise.all(all.filter(x=>x!==m).map(x=>call('remind',{time:'',phone:''},0,x).then(()=>states.delete(x)).catch(()=>{})));$('crmsg').textContent='Your reminder is off.';await load()});
 // keep it fresh
 const move=()=>{const t=today();if(t!==seen){if(day===seen)day=t;seen=t}},look=()=>{move();if(open())load();else sync().catch(()=>{})};
 addEventListener('hashchange',()=>{link();if(open())look()});$('done').addEventListener('click',()=>setTimeout(()=>sync().catch(()=>{}),50));addEventListener('online',look);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});setInterval(()=>{if(open()&&!document.hidden)look()},90000);
 // while the page is open, other people's posts, comments and likes appear by themselves: a tiny question every few seconds, and the page is fetched only when something changed
-let touch=Date.now(),old=false;for(const e of['pointerdown','scroll','keydown'])addEventListener(e,()=>touch=Date.now(),{passive:true});
+let touch=Date.now(),old=null;for(const e of['pointerdown','scroll','keydown'])addEventListener(e,()=>touch=Date.now(),{passive:true});
 (async function beat(){let t=Date.now();
-  if(open()&&!document.hidden&&me&&S&&!S.posts.some(p=>p.wait))try{const g=me.g,r=old?null:await call('rev');if(me&&me.g===g&&S&&r!==S.rev&&!S.posts.some(p=>p.wait))await load()}catch(e){if(/Unknown request/.test(e.message))old=true}
-  const took=Date.now()-t;setTimeout(beat,old?20000:Math.max(Date.now()-touch<180000?2500:8000,took*2))})();if(me&&!me.api)me=null;tell();draw();link();look();
+  if(open()&&!document.hidden&&me&&S&&!adding&&!S.posts.some(p=>p.wait))try{const m=me,r=old===me?null:await call('rev');if(me===m&&S&&!adding&&r!==S.rev&&!S.posts.some(p=>p.wait))await load()}catch(e){if(/Unknown request/.test(e.message))old=me}
+  const took=Date.now()-t;setTimeout(beat,(old===me&&me)?20000:Math.max(Date.now()-touch<180000?2500:8000,took*2))})();save();draw();link();look();
 })()</script>
 </body>
 </html>
