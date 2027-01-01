@@ -399,7 +399,7 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
     <div class="hrow"><b id="hcount"></b><button class="hx" id="hx" aria-label="Unselect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hrow" id="hcols"></div>
     <p id="hhint">Only some words? Press and hold on a word, then drag.</p>
-    <div class="hrow hacts"><button class="hbtn cmpb" id="hcmp">Compare verses</button><button class="hbtn" id="hplay">Listen from here</button><button class="hbtn" id="hcopy">Copy</button><button class="hbtn" id="hoff">Remove color</button></div>
+    <div class="hrow hacts"><button class="hbtn cmpb" id="hcmp">Compare translations</button><button class="hbtn" id="hplay">Listen from here</button><button class="hbtn" id="hcopy">Copy</button><button class="hbtn" id="hoff">Remove color</button></div>
   </div>
   <footer class="rbar">
     <div class="lbar"><i id="lbar"></i></div>
@@ -944,12 +944,12 @@ async function swap(t){if(t===tr)return;const was=on,q=Q[pos],top=Q.findIndex((x
  body.replaceChildren(el('div',{className:'rmsg',textContent:'Opening the passage…'}));await show(null);if(!Q.length||now()!==refs)return;
  let i=seen?Q.findIndex(x=>x.doc===seen.doc&&x.n>=seen.n&&!!x.head===!!seen.head):0;if(i<0)i=0;body.scrollTop=i?body.children[i].offsetTop-10:0;seg();if(was)play(i);else{pos=i;$('ltitle').textContent=Q[i].ref||Q[i].head;say(TR[tr][0]);mark()}}
 function trans(){$('trb').hidden=!!window.claude;$('trb').firstElementChild.textContent=tr.toUpperCase();$('trb').setAttribute('aria-label','Translation: '+TR[tr][0]);
- $('tlist').replaceChildren(el('p',{className:'hint',textContent:'To see a verse in all of these together, tap the verse, then Compare verses.'}),el('h3',{textContent:'Read and listen here'}),...Object.keys(TR).map(k=>opt(k.toUpperCase()+' · '+TR[k][0],TR[k][1],k===tr,()=>{closeSheet();swap(k)})),
+ $('tlist').replaceChildren(el('p',{className:'hint',textContent:'To see a verse in all of these together, tap the verse, then Compare translations.'}),el('h3',{textContent:'Read and listen here'}),...Object.keys(TR).map(k=>opt(k.toUpperCase()+' · '+TR[k][0],TR[k][1],k===tr,()=>{closeSheet();swap(k)})),
   el('h3',{textContent:'Opens a website'}),el('p',{className:'hint',textContent:'These belong to their publishers, so they can’t be inside this app.'}),...Object.keys(OUT).map(k=>{const u=new URL($('openlink').href);u.searchParams.set('version',k);const a=el('a',{className:'opt',href:k==='TPT'?tpt():u.href,target:'_blank',rel:'noopener'},el('span',{textContent:k+' · '+OUT[k]},el('small',{textContent:k==='TPT'?'Bible.com, New Testament reading only':'Bible Gateway'})));return a}))}
 if(!window.claude)say(TR[tr][0]);
 
 /* sheets */
-var NAMES={voices:'Voice',songs:'Music',fonts:'Font and size',remind:'Reading reminder',ask:'Did you practice it?',trans:'Translation',compare:'Compare verses'};var from=null;
+var NAMES={voices:'Voice',songs:'Music',fonts:'Font and size',remind:'Reading reminder',ask:'Did you practice it?',trans:'Translation',compare:'Compare translations'};var from=null;
 function sheet(n,b){from=b;all('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==n);$('shname').textContent=NAMES[n];if(n==='fonts'){F.all();fonts()}if(n==='voices')voices();if(n==='trans')trans();$('sheet').hidden=$('shade').hidden=false;document.querySelector('.shbody').scrollTop=0;$('shx').focus()}
 function closeSheet(){if($('sheet').hidden)return;if(asking){store('bible.asked',days.now());asking=''}$('sheet').hidden=$('shade').hidden=true;from?.focus({preventScroll:true})}
 all('[data-sheet]').forEach(b=>b.onclick=()=>sheet(b.dataset.sheet,b));$('shx').onclick=$('shade').onclick=closeSheet;
