@@ -141,6 +141,11 @@ h1.vt{font-size:max(11px,calc(clamp(32px,8vw,44px)*var(--z,1)));margin:4px 0 16p
 .ent b{display:block;font-weight:800}.ent small{color:var(--mut);font-size:max(11px,calc(14px*var(--z,1)))}
 .ent p{margin-top:6px;font-size:max(11px,calc(15px*var(--z,1)));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(prefers-reduced-motion:no-preference){.done{transition:background .15s}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* locked journal entry */
+#observe,#apply,#prayer{field-sizing:content}
+.kept{white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid #ffd23f;padding:2px 0 2px 14px;margin:6px 0 4px;font-size:max(14px,calc(17px*var(--z,1)));line-height:1.55}.kept.none{color:var(--mut)}
+.jbtn{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.jbtn .btn{flex:1 1 140px}.jbtn .btn:disabled{opacity:.5}#status{margin-top:10px}
+#back button{border:0;background:none;padding:8px 0;color:var(--act);font-weight:700;text-decoration:underline}
 #community .hint{color:var(--mut);font-size:max(11px,calc(15px*var(--z,1)));margin-top:6px}#community input[type=text],#community input[type=time]{width:100%;font-size:max(16px,calc(16px*var(--z,1)));border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}
 #community .cerr{color:#a61b1b;font-weight:700;font-size:max(11px,calc(15px*var(--z,1)));margin-top:12px}#community .cerr:empty{display:none}#community .go2{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}#community .go2 .btn{flex:1 1 140px}
 .cnum{font-weight:800;font-size:max(11px,calc(44px*var(--z,1)));line-height:1.05}.cnum small{font-size:max(11px,calc(18px*var(--z,1)));font-weight:600;color:var(--mut)}
@@ -308,12 +313,13 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
     <h2>Reflect</h2>
     <p class="prompt" id="prompt"></p>
     <label for="observe">What stood out to me</label>
-    <textarea id="observe" placeholder="A verse, a word, a picture of God…"></textarea>
+    <textarea id="observe" placeholder="A verse, a word, a picture of God…"></textarea><div class="kept" id="observeR" hidden></div>
     <label for="apply">How I'll live it today</label>
-    <textarea id="apply" placeholder="One step for today"></textarea>
+    <textarea id="apply" placeholder="One step for today"></textarea><div class="kept" id="applyR" hidden></div>
     <label for="prayer">My prayer <i>· adoration, confession, thanksgiving, requests</i></label>
-    <textarea id="prayer" placeholder="Lord…"></textarea>
-    <div class="foot"><span id="status">Your journal saves as you type.</span><button class="btn ghost" id="copy">Copy this entry</button></div>
+    <textarea id="prayer" placeholder="Lord…"></textarea><div class="kept" id="prayerR" hidden></div>
+    <p class="hint" id="back" hidden>Something missing? <button id="undo">Bring back my earlier words</button></p>
+    <div class="jbtn"><button class="btn gold" id="jsave">Save this entry</button><button class="btn ghost" id="jedit" hidden>Edit</button><button class="btn ghost" id="copy">Copy this entry</button></div><p class="hint" id="status" role="status">Your journal saves as you type.</p>
   </div>
   <p class="quiet">Only you can see this journal.</p>
 </section>
@@ -489,6 +495,9 @@ const LS='devo.entries.v1',LD='devo.dirty.v1';
 try{E=JSON.parse(localStorage.getItem(LS)||'{}')||{};dirty=JSON.parse(localStorage.getItem(LD)||'{}')||{}}catch(e){}
 try{$('ver').value=localStorage.getItem('devo.ver')||'KJV'}catch(e){}
 function keep(){try{localStorage.setItem(LS,JSON.stringify(E));localStorage.setItem(LD,JSON.stringify(dirty))}catch(e){}}
+const KS=['observe','apply','prayer'],words=e=>KS.map(k=>(e&&e[k])||''),wrote=e=>words(e).some(x=>x.trim());let editing='';
+// saved entries and entries from earlier days stay locked until Edit is tapped
+const locked=()=>{const e=E[cur];return wrote(e)&&(!!e.saved||cur<now())&&editing!==cur};
 const has=e=>e&&(e.read||e.observe||e.apply||e.prayer);
 function setStatus(t){$('status').textContent=t}
 
@@ -506,9 +515,17 @@ function renderDay(){
   if(t<START)$('pre').textContent='Your plan begins on Friday, January 1. This is Day 1, ready for you.';
   $('prev').disabled=cur<=START;$('next').disabled=cur>=maxDay();
   for(const k of['observe','apply','prayer']){const el=$(k);if(document.activeElement!==el&&el.value!==(e[k]||''))el.value=e[k]||''}
+  drawLock();
   $('done').setAttribute('aria-pressed',!!e.read);
   $('donet').textContent=e.read?'Reading done':(cur===t?"Mark today's reading done":'Mark this reading done');
   const s=stats();$('s1').textContent=s.cur+(s.cur===1?' day':' days');$('s2').textContent=s.year;
+}
+function drawLock(){
+  const e=E[cur]||{},L=locked();
+  for(const k of KS){$(k).hidden=L;const d=$(k+'R');d.hidden=!L;d.textContent=L?(e[k]||'').trim()||'Nothing written here.':'';d.classList.toggle('none',!(e[k]||'').trim())}
+  $('jsave').hidden=L;$('jsave').disabled=!wrote(e);$('jedit').hidden=!L;
+  $('back').hidden=L||!wrote(e.kept)||words(e.kept).join('\n')===words(e).join('\n');
+  if(L)setStatus('Saved and locked. Tap Edit to change it.');
 }
 function stats(){
   const t=maxDay(),yr=t.slice(0,4);let d=t,c=0;
@@ -543,7 +560,7 @@ function renderAll(){renderDay();view()}
 
 function change(d,patch){
   E[d]=Object.assign({date:d},E[d],patch,{updatedAt:Date.now()});dirty[d]=1;keep();
-  setStatus(db?'Saving…':'Saved on this device');clearTimeout(timers[d]);timers[d]=setTimeout(()=>flush(d),700);
+  setStatus(db?'Saving…':'Kept on this phone. Tap Save to lock it.');clearTimeout(timers[d]);timers[d]=setTimeout(()=>flush(d),700);
 }
 async function flush(d){
   delete timers[d];if(!db)return;
@@ -554,13 +571,24 @@ async function flush(d){
   finally{busy[d]=0;if(again[d]){again[d]=0;flush(d)}}
 }
 
-for(const k of['observe','apply','prayer'])$(k).addEventListener('input',e=>change(cur,{[k]:e.target.value}));
+const copyOf=e=>({observe:e.observe||'',apply:e.apply||'',prayer:e.prayer||''});
+// the longest words seen in each box while writing; if most of them disappear, all at once or letter by letter, they are kept
+let peak={},peakDay='';
+const longer=(a='',b='')=>b.length>a.length?b:a;
+for(const k of KS)$(k).addEventListener('input',e=>{
+  const was=E[cur]||{},v=e.target.value,p={[k]:v,mod:true};if(peakDay!==cur){peak={};peakDay=cur}editing=cur;
+  peak[k]=longer(peak[k],was[k]);
+  if(peak[k].trim().length>=12&&v.length<peak[k].length*.6){const good=was.mod&&was.kept?was.kept:copyOf(was);p.kept={...good,[k]:longer(good[k],peak[k])}}
+  change(cur,p);drawLock()});
+$('jsave').addEventListener('click',()=>{if(!wrote(E[cur]))return;editing='';peak={};change(cur,{saved:true,mod:false});renderDay();$('jedit').focus({preventScroll:true})});
+$('jedit').addEventListener('click',()=>{editing=cur;if(!E[cur].mod||!E[cur].kept)change(cur,{kept:copyOf(E[cur])});renderDay();setStatus('Make your changes, then tap Save.');$('jsave').focus({preventScroll:true})});
+$('undo').addEventListener('click',()=>{const e=E[cur];editing=cur;change(cur,{...copyOf(e.kept),kept:copyOf(e),mod:true});document.activeElement?.blur();renderDay();setStatus('Your earlier words are back. Tap Save to lock them.')});
 $('done').addEventListener('click',()=>{const r=!(E[cur]&&E[cur].read);change(cur,{read:r});renderDay()});
-$('prev').addEventListener('click',()=>{if(cur>START){cur=add(cur,-1);renderDay()}});
-$('next').addEventListener('click',()=>{if(cur<maxDay()){cur=add(cur,1);renderDay()}});
+$('prev').addEventListener('click',()=>{if(cur>START){editing='';cur=add(cur,-1);setStatus('');renderDay()}});
+$('next').addEventListener('click',()=>{if(cur<maxDay()){editing='';cur=add(cur,1);setStatus('');renderDay()}});
 $('ver').addEventListener('change',()=>{try{localStorage.setItem('devo.ver',$('ver').value)}catch(e){}renderDay()});
 $('q').addEventListener('input',renderJournal);
-$('list').addEventListener('click',e=>{const b=e.target.closest('.ent');if(!b)return;cur=b.dataset.d;location.hash='today';renderDay();scrollTo(0,0)});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.ent');if(!b)return;editing='';cur=b.dataset.d;location.hash='today';renderDay();scrollTo(0,0)});
 $('copy').addEventListener('click',()=>{
   const e=E[cur]||{},n=doy(cur),txt=[label(cur),'Day '+n+': '+plan(n).map(x=>x.t).join('; '),'','What stood out: '+(e.observe||''),'How I\u2019ll live it: '+(e.apply||''),'Prayer: '+(e.prayer||'')].join('\n');
   try{navigator.clipboard.writeText(txt).then(()=>setStatus('Copied'),()=>setStatus('Copying isn’t allowed here.'))}catch(err){setStatus('Copying isn’t allowed here.')}
@@ -573,7 +601,7 @@ renderAll();
 
 (async()=>{
   const use=window.claude&&window.claude.use;
-  if(!use){setStatus('Saved on this device.');return}
+  if(!use){if(!locked())setStatus('Your words are kept as you type. Tap Save to lock them.');return}
   try{
     const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
     if(!d||!u){setStatus('Saving on this device only.');return}
@@ -971,13 +999,15 @@ $('cread').onclick=()=>{location.hash='today';scrollTo(0,0)};
 $('cplot').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.d;drawChart();$('cplot').querySelector('[data-d="'+pick+'"]').focus()}};
 $('cplot').onpointerover=e=>{const b=e.target.closest('button');if(b&&e.pointerType==='mouse'&&b.dataset.d!==pick){pick=b.dataset.d;const x=S.chart.find(c=>c[0]===pick);$('cro').textContent=nice(pick,{weekday:'short'})+': '+x[1]+' of '+S.size+' read';for(const q of $('cplot').children)q.setAttribute('aria-pressed',q===b)}};
 const go=(n,m='day')=>{mode=m;many=8;if(m==='latest')day=today();else day=add(day,n);replying='';$('cposts').innerHTML='<p class="hint">Opening…</p>';$('cmo').hidden=true;drawPosts();load()};$('cvl').onclick=()=>mode!=='latest'&&go(0,'latest');$('cvd').onclick=()=>mode==='latest'&&go(0);$('cmore').onclick=()=>{many+=10;drawPosts()};$('cprev').onclick=()=>day>START&&go(-1);$('cnext').onclick=()=>day<today()&&go(1);
-$('cshare').onclick=busy($('cshare'),async()=>{await call('post',{text:$('ctext').value,day:mode==='latest'?today():day});$('ctext').value='';await load()});
+$('cshare').onclick=busy($('cshare'),async()=>{const v=$('ctext').value.trim(),d=mode==='latest'?today():day,id=await call('post',{text:v,day:d});$('ctext').value='';shown(id,v,d,'');await load()});
+// your own words show the moment they are accepted
+const shown=(id,text,d,to)=>{if(S.posts.some(p=>p.id===id))return;S.posts.push({id,name:S.me.name,mine:true,day:d,liked:false,likes:[],text,at:Date.now(),to});drawPosts()};
 $('cposts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.closest('.cpost'),id=p.dataset.p;
   if(b.dataset.a==='del'){if(confirm('Delete this post for everyone?'))busy(b,async()=>{await call('unpost',{post:id});await load()})();return}
   if(b.dataset.a==='like')return like(id);
   if(b.dataset.a==='reply'){replying='';drawPosts();const q=$('cposts').querySelector('[data-p="'+id+'"]>.cact');replying=id;q.outerHTML='<div class="crep"><textarea maxlength="1000" aria-label="Your comment" placeholder="Write a comment…" style="min-height:80px;margin-top:8px"></textarea><div class="go2"><button class="btn gold" data-a="send">Post comment</button><button class="btn ghost" data-a="no">Cancel</button></div></div>';$('cposts').querySelector('.crep textarea').focus();return}
   if(b.dataset.a==='no'){replying='';drawPosts();return}
-  if(b.dataset.a==='send')busy(b,async()=>{await call('post',{text:p.querySelector('.crep textarea').value,day:(S.posts.find(x=>x.id===id)||{}).day||day,to:id});replying='';await load()})()};
+  if(b.dataset.a==='send')busy(b,async()=>{const v=p.querySelector('.crep textarea').value.trim(),o=S.posts.find(x=>x.id===id)||{},d=o.day||day,n=await call('post',{text:v,day:d,to:id});replying='';shown(n,v,d,o.to||id);await load()})()};
 // leaders
 $('cinv').onclick=async()=>{const t=['*Join '+S.name+' as we read the Bible in one year*','','1. Tap this link to join: '+location.origin+location.pathname+'#join='+me.api+'.'+S.code+'/','2. Type your name and tap *Join the community*.','3. Tap *Today* at the bottom of the page.','4. *Android:* tap *Install on this phone*.','5. *iPhone (in Safari):* tap the Share button, then *Add to Home Screen*. Open the app from the lantern icon. If it asks you to join again, tap *Community*, paste this message under *Invitation*, and type the same name.'].join('\n');if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);$('clmsg').textContent='Copied. Paste it in WhatsApp.'}catch{$('clmsg').textContent=t}};
@@ -1006,7 +1036,12 @@ $('coff').onclick=busy($('coff'),async()=>{await call('remind',{time:'',phone:''
 // keep it fresh
 const move=()=>{const t=today();if(t!==seen){if(day===seen)day=t;seen=t}},look=()=>{move();if(open())load();else sync().catch(()=>{})};
 addEventListener('hashchange',()=>{link();if(open())look()});$('done').addEventListener('click',()=>setTimeout(()=>sync().catch(()=>{}),50));addEventListener('online',look);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});setInterval(()=>{if(open()&&!document.hidden)look()},90000);if(me&&!me.api)me=null;tell();draw();link();look();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});setInterval(()=>{if(open()&&!document.hidden)look()},90000);
+// while the page is open, other people's posts, comments and likes appear by themselves: a tiny question every few seconds, and the page is fetched only when something changed
+let touch=Date.now(),old=false;for(const e of['pointerdown','scroll','keydown'])addEventListener(e,()=>touch=Date.now(),{passive:true});
+(async function beat(){let t=Date.now();
+  if(open()&&!document.hidden&&me&&S&&!S.posts.some(p=>p.wait))try{const g=me.g,r=old?null:await call('rev');if(me&&me.g===g&&S&&r!==S.rev&&!S.posts.some(p=>p.wait))await load()}catch(e){if(/Unknown request/.test(e.message))old=true}
+  const took=Date.now()-t;setTimeout(beat,old?20000:Math.max(Date.now()-touch<180000?2500:8000,took*2))})();if(me&&!me.api)me=null;tell();draw();link();look();
 })()</script>
 </body>
 </html>
