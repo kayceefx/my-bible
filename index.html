@@ -100,6 +100,8 @@ body.reading{overflow:hidden}
 .ent em{display:block;margin-top:6px;font-style:normal;font-size:max(11px,calc(14px*var(--z,1)));font-weight:700;color:#6b2f8a}
 #aclose{margin-top:14px}
 #sheet a.opt{display:flex;align-items:center;text-decoration:none;color:inherit;box-sizing:border-box}@media(max-width:350px){.rhead{gap:5px;padding-inline:8px}.rseg button{font-size:max(11px,calc(12.5px*var(--z,1)))}}
+/* words highlighted inside a verse */
+.rbody p,.rbody p span{-webkit-user-select:text;user-select:text}.rbody mark{color:inherit;border-radius:4px;padding:.08em 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}#hhint{margin:0;font-size:max(11px,calc(14px*var(--z,1)));line-height:1.35;color:#e8d9f2}#hcount{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* compare translations */
 .hacts{flex-wrap:wrap}.cmpb{background:#ffd23f;color:#2b0f3a}
 .cnav{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1;background:#fff;padding:6px 0 8px}.cnav b{flex:1;text-align:center;font-size:max(11px,calc(19px*var(--z,1)));line-height:1.25}.cnav .ic{background:var(--soft)}.cnav .ic:disabled{opacity:.35}
@@ -396,6 +398,7 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
   <div class="hbar" id="hbar" hidden>
     <div class="hrow"><b id="hcount"></b><button class="hx" id="hx" aria-label="Unselect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hrow" id="hcols"></div>
+    <p id="hhint">Only some words? Press and hold on a word, then drag.</p>
     <div class="hrow hacts"><button class="hbtn cmpb" id="hcmp">Compare</button><button class="hbtn" id="hplay">Listen from here</button><button class="hbtn" id="hcopy">Copy</button><button class="hbtn" id="hoff">Remove color</button></div>
   </div>
   <footer class="rbar">
@@ -667,11 +670,11 @@ async function load(){
    for(let v=from;v<=to;v++)if(V[v-1])out.push({k,ch,ref:ONE.includes(o.b)?o.b+' '+v:name+':'+v,n:v,doc:slug(o.b)+'-'+c,text:V[v-1]})}}
  if(want!==now())return load();
  Q=out;refs=want;pos=0;draw();return true}
-function draw(){sel.clear();selbar();
+function draw(){sel.clear();words=[];selbar();
  const end=el('button',{className:'done rend',id:'rdone'});end.onclick=()=>{$('done').click();endface()};
  body.replaceChildren(...Q.map((q,i)=>{if(q.head)return el('h2',{textContent:q.head});
   const p=el('p',{tabIndex:0},el('sup',{textContent:q.n}),el('span',{textContent:q.text}));p.setAttribute('role','button');p.setAttribute('aria-pressed',false);
-  p.onclick=()=>pick(i);p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(i)}};return p}),end);
+  p.onclick=()=>{if(chosenText())return;if(words.length)return unpick();pick(i)};p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(i)}};return p}),end);
  endface();paint();mark()}
 function endface(){const b=$('rdone');if(b){b.textContent=$('donet').textContent;b.setAttribute('aria-pressed',$('done').getAttribute('aria-pressed'))}}
 function mark(follow){const p=body.children[pos];body.querySelector('.now')?.classList.remove('now');
@@ -700,18 +703,41 @@ all('.rseg button').forEach(b=>b.onclick=()=>{const k=+b.dataset.part,i=Q.findIn
 const COL=['yellow','green','blue','pink','purple'];let H={},HD={},col=null,hb={};
 try{H=JSON.parse(store('bible.hl')||'{}')||{};HD=JSON.parse(store('bible.hl.dirty')||'{}')||{}}catch{}
 const hkeep=()=>{store('bible.hl',JSON.stringify(H));store('bible.hl.dirty',JSON.stringify(HD))};
-function paint(){Q.forEach((q,i)=>{if(q.head)return;const s=body.children[i].lastChild,c=H[q.doc]?.v?.[q.n]?.c;if(c)s.dataset.c=c;else delete s.dataset.c});hlist()}
+function paint(){Q.forEach((q,i)=>{if(q.head)return;const s=body.children[i].lastChild,r=H[q.doc]?.v?.[q.n],c=r?.c;if(c)s.dataset.c=c;else delete s.dataset.c;
+  const L=(r?.s||[]).filter(x=>x.tr===tr&&q.text.slice(x.a,x.b)===x.t).sort((x,y)=>x.a-y.a);if(!L.length){if(s.firstElementChild)s.textContent=q.text;return}
+  const k=[];let z=0;for(const x of L){if(x.a<z)continue;const m=el('mark',{textContent:x.t});m.dataset.c=COL.includes(x.c)?x.c:'yellow';k.push(q.text.slice(z,x.a),m);z=x.b}k.push(q.text.slice(z));s.replaceChildren(...k.filter(x=>x!==''))});hlist()}
+/* some words only: the phone's own press and hold selection, kept here because tapping a color can make the phone drop it */
+let words=[],downIn=null;
+const chosenText=()=>{const g=getSelection();return g&&g.rangeCount&&!g.isCollapsed&&body.contains(g.getRangeAt(0).commonAncestorContainer)?g.getRangeAt(0):null};
+function grab(){const r=open&&chosenText();if(!r)return;const L=[];
+ Q.forEach((q,i)=>{if(q.head)return;const s=body.children[i].lastChild;if(!r.intersectsNode(s))return;
+  const len=(c,o)=>{const x=document.createRange();x.selectNodeContents(s);x.setEnd(c,o);return x.toString().length};
+  let a=s.contains(r.startContainer)?len(r.startContainer,r.startOffset):0,b=s.contains(r.endContainer)?len(r.endContainer,r.endOffset):q.text.length;
+  while(a<b&&/\s/.test(q.text[a]))a++;while(b>a&&/\s/.test(q.text[b-1]))b--;if(b>a)L.push({i,a,b})});
+ if(!L.length)return;if(sel.size){for(const i of sel){body.children[i].classList.remove('sel');body.children[i].setAttribute('aria-pressed',false)}sel.clear()}words=L;touched=Date.now();selbar()}
+addEventListener('pointerdown',e=>downIn=e.target,true);
+document.addEventListener('selectionchange',()=>{if(!open)return;if(chosenText())grab();else if(words.length)setTimeout(()=>{if(words.length&&!chosenText()&&body.contains(downIn))unpick()},350)});
+const chosen=()=>words.length?words.map(w=>w.i):[...sel].sort((x,y)=>x-y);
+// one color for each letter of the verse in this translation, then put back together as pieces
+function colorWords(c){const t=Date.now(),docs=new Set();for(const{i,a,b}of words){const q=Q[i],d=H[q.doc]=structuredClone(H[q.doc]||{v:{}});d.v||={};const r=d.v[q.n]||{ref:q.ref,t:q.text,at:t,...(tr==='kjv'?{}:{tr})},L=Array(q.text.length).fill(null),other=(r.s||[]).filter(x=>x.tr!==tr);
+  for(const x of r.s||[])if(x.tr===tr)L.fill(x.c,x.a,x.b);if(!c&&r.c){for(let k=0;k<L.length;k++)L[k]??=r.c;delete r.c}L.fill(c||null,a,b);
+  const s=[];for(let k=0;k<L.length;){let z=k;while(z<L.length&&L[z]===L[k])z++;const w=q.text.slice(k,z);if(L[k]&&w.trim())s.push({a:k,b:z,c:L[k],tr,t:w,at:t});k=z}
+  if(s.length===1&&s[0].a===0&&s[0].b===q.text.length){r.c=s[0].c;s.length=0;r.at=t;r.t=q.text;if(tr==='kjv')delete r.tr;else r.tr=tr}
+  for(const x of s){const o=(d.v[q.n]?.s||[]).find(y=>y.tr===tr&&y.a===x.a&&y.b===x.b&&y.c===x.c);if(o)x.at=o.at}
+  r.s=[...other,...s];if(!r.s.length)delete r.s;if(r.c||r.s)d.v[q.n]=r;else delete d.v[q.n];d.updatedAt=t;HD[q.doc]=1;docs.add(q.doc)}
+ hkeep();unpick();paint();docs.forEach(push)}
 function pick(i){sel.has(i)?sel.delete(i):sel.add(i);const p=body.children[i];p.classList.toggle('sel',sel.has(i));p.setAttribute('aria-pressed',sel.has(i));selbar()}
-function selbar(){$('hbar').hidden=!sel.size;bar.hidden=!!sel.size;const a=[...sel].sort((x,y)=>x-y);$('hcount').textContent=a.length===1?Q[a[0]].ref:a.length+' verses selected';$('hoff').hidden=!a.some(i=>H[Q[i].doc]?.v?.[Q[i].n])}
-function unpick(){for(const i of sel){body.children[i].classList.remove('sel');body.children[i].setAttribute('aria-pressed',false)}sel.clear();selbar()}
-function color(c){const t=Date.now(),docs=new Set();for(const i of sel){const q=Q[i],d=H[q.doc]=structuredClone(H[q.doc]||{v:{}});d.v||={};if(c)d.v[q.n]={c,ref:q.ref,t:q.text,at:t,...(tr==='kjv'?{}:{tr})};else delete d.v[q.n];d.updatedAt=t;HD[q.doc]=1;docs.add(q.doc)}
+function selbar(){const a=chosen(),w=words.length;$('hbar').hidden=!a.length;bar.hidden=!!a.length;$('hhint').hidden=!!w;if(!a.length)return;$('hcount').textContent=w?'“'+words.map(x=>Q[x.i].text.slice(x.a,x.b)).join(' ')+'”':a.length===1?Q[a[0]].ref:a.length+' verses selected';
+ $('hoff').hidden=w?!words.some(x=>{const r=H[Q[x.i].doc]?.v?.[Q[x.i].n];return r&&(r.c||r.s?.some(y=>y.tr===tr&&y.a<x.b&&y.b>x.a))}):!a.some(i=>H[Q[i].doc]?.v?.[Q[i].n])}
+function unpick(){if(words.length){words=[];if(chosenText())getSelection().removeAllRanges()}for(const i of sel){body.children[i].classList.remove('sel');body.children[i].setAttribute('aria-pressed',false)}sel.clear();selbar()}
+function color(c){if(words.length)return colorWords(c);const t=Date.now(),docs=new Set();for(const i of sel){const q=Q[i],d=H[q.doc]=structuredClone(H[q.doc]||{v:{}});d.v||={};if(c)d.v[q.n]={c,ref:q.ref,t:q.text,at:t,...(tr==='kjv'?{}:{tr})};else delete d.v[q.n];d.updatedAt=t;HD[q.doc]=1;docs.add(q.doc)}
  hkeep();unpick();paint();docs.forEach(push)}
 async function push(k){if(!col)return;if(hb[k]){hb[k]=2;return}hb[k]=1;const sent=H[k].updatedAt;
  try{await col.doc(k).set(structuredClone(H[k]));if(H[k].updatedAt===sent){delete HD[k];hkeep()}}catch{setTimeout(()=>HD[k]&&push(k),15000)}
  const more=hb[k]===2;hb[k]=0;if(more)push(k)}
 COL.forEach(c=>{const b=el('button');b.dataset.c=c;b.setAttribute('aria-label','Highlight '+c);b.onclick=()=>color(c);$('hcols').append(b)});
-$('hoff').onclick=()=>color(null);$('hx').onclick=unpick;$('hplay').onclick=()=>{const i=Math.min(...sel);unpick();touched=0;play(i)};
-$('hcopy').onclick=async()=>{const a=[...sel].sort((x,y)=>x-y).map(i=>Q[i].text+' ('+Q[i].ref+' '+tr.toUpperCase()+')').join('\n');let ok=true;try{await navigator.clipboard.writeText(a)}catch{ok=false}$('hcount').textContent=ok?'Copied':'Copying isn’t allowed here'};
+$('hoff').onclick=()=>color(null);$('hx').onclick=unpick;$('hplay').onclick=()=>{const i=Math.min(...chosen());unpick();touched=0;play(i)};
+$('hcopy').onclick=async()=>{const a=(words.length?words:chosen().map(i=>({i}))).map(w=>Q[w.i].text.slice(w.a,w.b)+' ('+Q[w.i].ref+' '+tr.toUpperCase()+')').join('\n');let ok=true;try{await navigator.clipboard.writeText(a)}catch{ok=false}$('hcount').textContent=ok?'Copied':'Copying isn’t allowed here'};
 /* compare: the verses you picked, in every translation inside the app */
 let cv=[],cturn=0;
 async function compare(){const me=++cturn,one=cv.length===1,i0=Q.indexOf(cv[0]),L=Q.filter(q=>!q.head);
@@ -728,14 +754,14 @@ async function compare(){const me=++cturn,one=cv.length===1,i0=Q.indexOf(cv[0]),
    P=T.map((t,j)=>t?el('p',{},...(one?[]:[el('sup',{textContent:cv[j].n})]),t):el('p',{className:'hint',textContent:(one?'This verse':'Verse '+cv[j].n)+' isn’t in the main text of this translation.'}))}
   catch{if(me!==cturn)return;P=[el('p',{className:'hint',textContent:'This one needs the internet the first time.'})]}
   boxes[i].replaceChildren(boxes[i].firstChild,...P)}))}
-$('hcmp').hidden=!!window.claude;$('hcmp').onclick=()=>{cv=[...sel].sort((x,y)=>x-y).map(i=>Q[i]);sheet('compare',$('hcmp'));compare()};
+$('hcmp').hidden=!!window.claude;$('hcmp').onclick=()=>{cv=chosen().map(i=>Q[i]);sheet('compare',$('hcmp'));compare()};
 const cstep=d=>{const L=Q.filter(q=>!q.head),q=L[L.indexOf(cv[0])+d];if(!q)return;cv=[q];compare();$('sheet').querySelector('.shbody').scrollTop=0;
  // the page behind follows, so closing leaves you at the verse you compared last
  unpick();const i=Q.indexOf(q);pick(i);touched=Date.now();body.scrollTop=body.children[i].offsetTop-body.clientHeight*.28};
 $('cmp-prev').onclick=()=>cstep(-1);$('cmp-next').onclick=()=>cstep(1);
 const hbox=el('div',{id:'hls'});$('list').after(hbox);
-function hlist(){const a=Object.values(H).flatMap(d=>Object.values(d.v||{})).sort((x,y)=>y.at-x.at);
- hbox.replaceChildren(...(a.length?[el('h2',{textContent:'Highlighted verses'}),...a.slice(0,300).map(x=>{const p=el('p',{},el('b',{textContent:x.ref+(TR[x.tr]?' ('+x.tr.toUpperCase()+')':'')}),x.t);p.dataset.c=COL.includes(x.c)?x.c:'yellow';return p})]:[]))}
+function hlist(){const a=Object.values(H).flatMap(d=>Object.values(d.v||{})).flatMap(x=>[...(x.c?[x]:[]),...(x.s||[]).map(y=>({...y,ref:x.ref,t:(y.a>0?'…':'')+y.t.trim()+(y.b<(y.tr===(x.tr||'kjv')?x.t.length:1e9)?'…':'')}))]).sort((x,y)=>y.at-x.at);
+ hbox.replaceChildren(...(a.length?[el('h2',{textContent:'Highlighted verses'}),...a.slice(0,300).map(x=>{const p=el('p',{},el('b',{textContent:x.ref+(TR[x.tr]&&x.tr!=='kjv'?' ('+x.tr.toUpperCase()+')':'')}),x.t);p.dataset.c=COL.includes(x.c)?x.c:'yellow';return p})]:[]))}
 (async()=>{const u=window.claude&&window.claude.use;if(!u)return;try{const[d,w]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);const id=d&&w&&await w.id();if(!id)return;const path='data/users/'+id+'/lists/highlights',c=d.collection(path);
  c.onSnapshot(s=>{for(const x of s.docs){const r=x.data();if(HD[x.id]&&(H[x.id]?.updatedAt||0)>(r.updatedAt||0))continue;H[x.id]=structuredClone(r);delete HD[x.id]}
   hkeep();paint();if(!col&&!(s.metadata&&s.metadata.fromCache)){col={doc:k=>d.doc(path+'/'+k)};Object.keys(HD).forEach(k=>H[k]&&push(k))}},()=>{})}catch{}})();
@@ -927,7 +953,7 @@ var NAMES={voices:'Voice',songs:'Music',fonts:'Font and size',remind:'Reading re
 function sheet(n,b){from=b;all('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==n);$('shname').textContent=NAMES[n];if(n==='fonts'){F.all();fonts()}if(n==='voices')voices();if(n==='trans')trans();$('sheet').hidden=$('shade').hidden=false;document.querySelector('.shbody').scrollTop=0;$('shx').focus()}
 function closeSheet(){if($('sheet').hidden)return;if(asking){store('bible.asked',days.now());asking=''}$('sheet').hidden=$('shade').hidden=true;from?.focus({preventScroll:true})}
 all('[data-sheet]').forEach(b=>b.onclick=()=>sheet(b.dataset.sheet,b));$('shx').onclick=$('shade').onclick=closeSheet;
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('sheet').hidden){e.preventDefault();closeSheet()}else if(sel.size){e.preventDefault();unpick()}else if(open&&!on)leave()});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('sheet').hidden){e.preventDefault();closeSheet()}else if(sel.size||words.length){e.preventDefault();unpick()}else if(open&&!on)leave()});
 trans();hlist();route();
 })()</script>
 <script>(()=>{'use strict';
