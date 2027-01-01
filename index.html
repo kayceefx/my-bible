@@ -736,7 +736,7 @@ async function push(k){if(!col)return;if(hb[k]){hb[k]=2;return}hb[k]=1;const sen
  try{await col.doc(k).set(structuredClone(H[k]));if(H[k].updatedAt===sent){delete HD[k];hkeep()}}catch{setTimeout(()=>HD[k]&&push(k),15000)}
  const more=hb[k]===2;hb[k]=0;if(more)push(k)}
 COL.forEach(c=>{const b=el('button');b.dataset.c=c;b.setAttribute('aria-label','Highlight '+c);b.onclick=()=>color(c);$('hcols').append(b)});
-$('hoff').onclick=()=>color(null);$('hx').onclick=unpick;$('hplay').onclick=()=>{const i=Math.min(...chosen());unpick();touched=0;play(i)};
+$('hoff').onclick=()=>color(null);$('hx').onclick=unpick;$('hplay').onclick=()=>{free();const i=Math.min(...chosen());unpick();touched=0;play(i)};
 $('hcopy').onclick=async()=>{const a=(words.length?words:chosen().map(i=>({i}))).map(w=>Q[w.i].text.slice(w.a,w.b)+' ('+Q[w.i].ref+' '+tr.toUpperCase()+')').join('\n');let ok=true;try{await navigator.clipboard.writeText(a)}catch{ok=false}$('hcount').textContent=ok?'Copied':'Copying isn’t allowed here'};
 /* compare: the verses you picked, in every translation inside the app */
 let cv=[],cturn=0;
@@ -769,12 +769,19 @@ function hlist(){const a=Object.values(H).flatMap(d=>Object.values(d.v||{})).fla
   hkeep();paint();if(!col&&!(s.metadata&&s.metadata.fromCache)){col={doc:k=>d.doc(path+'/'+k)};Object.keys(HD).forEach(k=>H[k]&&push(k))}},()=>{})}catch{}})();
 
 /* voice */
+// an iPhone lets sound begin only from a tap, mutes its own voice in silent mode, and loses words spoken straight after a stop
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;let hushUrl='',freed=false,cut=0;
+const quiet=()=>{if(!hushUrl){const n=4000,b=new DataView(new ArrayBuffer(44+n)),t=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));t(0,'RIFF');b.setUint32(4,36+n,true);t(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);t(36,'data');b.setUint32(40,n,true);for(let i=0;i<n;i++)b.setUint8(44+i,128);hushUrl=URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'}))}return hushUrl};
+// called inside the tap itself: the player makes no sound here, but may start by itself from now on
+function free(){if(!IOS)return;try{if('audioSession'in navigator)navigator.audioSession.type='playback'}catch{}wake(true);if(freed||on)return;freed=true;const a=player();a.src=quiet();a.play().catch(()=>freed=false)}
+// while the phone's own voice reads, a silent sound keeps it from being muted
+function hum(){if(!IOS)return;const a=player();a.onended=a.onerror=null;a.loop=true;if(a.src!==quiet())a.src=quiet();a.play().catch(()=>{})}
 const minutes=()=>Math.max(1,Math.round(Q.slice(pos).reduce((n,q)=>n+q.text.split(' ').length,0)/(150*$('lrate').value)));
 function at(i,follow=true){pos=i;const q=Q[i];$('ltitle').textContent=q.ref||q.head;say(note||'About '+minutes()+' min left');mark(follow)}
 async function screenOn(){const need=on||mon||open;try{if(need&&(!lock||lock.released))lock=await navigator.wakeLock?.request('screen');else if(!need&&lock){const l=lock;lock=null;await l.release()}}catch{}}
 function face(v){on=v;bar.classList.toggle('on',v);$('lplay').setAttribute('aria-label',v?'Pause':'Listen');screenOn();mark();glide()}
-function halt(){run++;held=false;note='';hush();if(engine==='claude')tts?.stop().catch(()=>{});if(window.speechSynthesis)speechSynthesis.cancel();engine=''}
-function rest(msg){face(false);engine='';held=false;run++;say(msg)}
+function halt(){run++;held=false;note='';hush();if(engine==='claude')tts?.stop().catch(()=>{});if(window.speechSynthesis){if(speechSynthesis.speaking||speechSynthesis.pending)cut=Date.now();speechSynthesis.cancel()}engine=''}
+function rest(msg){hush();face(false);engine='';held=false;run++;say(msg)}
 function done(){halt();pos=0;face(false);$('ltitle').textContent='Finished';say('Tap “Mark today’s reading done”.');body.scrollTop=body.scrollHeight}
 async function play(i){
  halt();const me=run;face(true);say('Getting ready…');
@@ -783,9 +790,14 @@ async function play(i){
  if(tts===undefined)await Promise.race([ready,new Promise(r=>setTimeout(r,3000))]);
  if(me!==run)return;
  i=Math.max(0,Math.min(i,Q.length-1));at(i);
- if(who()&&tr==='kjv')real(i,me);else if(tts&&!claudeOff&&!voice.startsWith('d:'))speakClaude(i,me);else{if(who()){note=RD[who()][0].split(' ')[0]+' reads only the KJV. Using the phone’s voice.';say(note)}device(i,me)}}
+ if(who()&&tr==='kjv')real(i,me);else if(tts&&!claudeOff&&!voice.startsWith('d:'))speakClaude(i,me);else{if(who()){note=RD[who()][0].split(' ')[0]+' reads only the KJV. Using the phone’s voice.';say(note)}else if(IOS)note='No sound? Turn off silent mode on the phone.';device(i,me)}}
 /* People reading: recordings on archive.org. read/<reader>/<book>.json has, for each chapter, the file, then when the heading, each verse and the end come, in tenths of a second */
-const RD={dan:['Dan Wagner','https://archive.org/download/kjvaudio/'],mike:['Michael Armenta','https://archive.org/download/bible_kjv_complete_2001_librivox/']},who=()=>!window.claude&&voice.startsWith('r:')&&RD[voice.slice(2)]?voice.slice(2):'';
+const RD={dan:['Dan Wagner','https://archive.org/download/kjvaudio/'],mike:['Michael Armenta','https://archive.org/download/bible_kjv_complete_2001_librivox/']},who=()=>window.claude?'':voice.startsWith('r:')&&RD[voice.slice(2)]?voice.slice(2):IOS&&!voice&&tr==='kjv'&&navigator.onLine&&Date.now()>slow?'dan':'';
+// nobody chose this reader: when his recording is slow to come, the phone's voice reads for the next ten minutes
+let slow=0;
+// where the first whole piece of sound begins: an iPhone is strict about that
+const whole=b=>{for(let p=0;p<Math.min(b.length-4,4000);p++){if(b[p]!==255||(b[p+1]&0xE6)!==0xE2)continue;const v=b[p+1]>>3&3,k=b[p+2]>>4,r=b[p+2]>>2&3;if(v===1||!k||k===15||r===3)continue;
+ const n=Math.floor((v===3?144:72)*[0,...(v===3?[32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[8,16,24,32,40,48,56,64,80,96,112,128,144,160])][k]*1000/([44100,48000,32000][r]/(v===3?1:v===2?2:4)))+(b[p+2]>>1&1);if(b[p+n]===255&&(b[p+n+1]&0xE6)===0xE2)return p}return 0};
 let va=null,tick,own=false;const times={};
 // A short piece of the recording is fetched before play is tapped, so the voice can begin at once; the next piece comes while it plays. SKIP is where the sound begins in each file, after its title tag
 const CPS={dan:4000,mike:8000},SKIP={"1":31939,"2":30210,"3":30662,"4":34381,"5":21472,"6":30041,"7":31718,"8":33545,"9":22282,"10":29672,"11":34658,"12":20372,"13":34195,"14":34501,"15":30884,"16":19216,"17":34649,"18":34307,"19":30773,"20":32282,"21":33017,"22":12535,"23":28528,"24":33802,"25":13625,"26":11103,"27":25913,"28":32847,"29":32750,"30":16459,"31":33213,"32":30473,"33":22521,"34":31625,"35":33952,"36":30164,"37":7809,"38":30927,"39":34245,"40":30992,"41":33127,"42":33404,"43":21077,"44":33323,"45":34055,"46":29261,"47":28200,"48":34773,"49":21570,"50":34095,"51":32746,"52":34019,"53":33253,"54":33480,"55":33217,"56":32889,"57":13174,"58":33174,"59":27152,"60":22785,"61":11768,"62":31978,"63":33544,"64":33983,"65":32738,"66":15923,"67":33462,"68":31943,"69":32580,"70":33918,"71":21984,"72":14353,"73":33448,"74":34268,"75":33024,"76":34794,"77":31228,"78":14275,"79":21034,"80":8587,"81":15666,"82":3649,"83":6309,"84":12675,"85":5939,"86":6665,"87":7017,"88":5357,"89":24672,"90":7727,"91":33406,"92":31872,"93":25487,"94":31361,"95":25806,"96":34678,"97":31700,"98":29011,"99":31656,"100":32670,"101":11375,"102":33167,"103":32665,"104":25450,"105":34664,"106":33698,"107":24234,"108":12601,"109":12380,"110":9519,"111":8444,"112":7918,"113":5074,"114":10164,"115":7270,"116":4773,"117":2945,"118":25668,"119":9179,"120":10282,"121":6565,"122":10585,"123":2550,"124":2525,"125":3759,"126":32683,"127":13264,"03_Leviticus_018.mp3":1016,"04_Numbers_022.mp3":4076,"04_Numbers_026.mp3":1012,"32_Jonah_004.mp3":4110},clips=new Map(),lite=()=>{const c=navigator.connection;return !!c&&(c.saveData||/2g/.test(c.effectiveType||''))};
@@ -794,12 +806,12 @@ function clip(i,secs=40){const w=who(),q=Q[i];if(!w||!q)return null;
  const k=w+'/'+q.doc+'/'+(q.head?'h':q.n),c={w,doc:q.doc,n:q.n,z:999,head:!!q.head,url:'',shift:0};clips.set(k,c);
  c.ready=(async()=>{const r=await timing(w,q.doc),V=Q.filter(x=>x.doc===q.doc&&!x.head&&x.n>=q.n),f=r[1+q.n]/10,l=V.find(x=>r[2+x.n]/10-f>=secs)||V.at(-1);c.z=l.n;
   const s=CPS[w],id=w==='dan'?SKIP[r[0]]||2170:SKIP[+r[0].slice(6,9)],a=Math.max(0,Math.floor((f-.8)*s)),z=Math.ceil((r[2+l.n]/10+.8)*s);
-  const x=await fetch(RD[w][1]+r[0],{headers:{Range:'bytes='+(id+a)+'-'+(id+z)}});if(x.status!==206)throw Error(x.status);const b=await x.arrayBuffer();
-  if(clips.get(k)!==c)return;c.shift=a/s;c.url=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));
+  const x=await fetch(RD[w][1]+r[0],{headers:{Range:'bytes='+(id+a)+'-'+(id+z)}});if(x.status!==206)throw Error(x.status);let b=new Uint8Array(await x.arrayBuffer());const p0=whole(b);b=b.subarray(p0);
+  if(clips.get(k)!==c)return;c.shift=(a+p0)/s;c.url=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));
   for(const[n,o]of clips)if(clips.size>6&&o!==c&&o.url&&o.url!==va?.src){URL.revokeObjectURL(o.url);clips.delete(n)}})().catch(()=>{if(clips.get(k)===c)clips.delete(k)});
  return c}
 // wakes the phone's voice at a tap, silently, because its first start is the slow one
-let woke=false;function wake(){if(woke||on||tts||who()||!window.speechSynthesis)return;woke=true;try{const u=new SpeechSynthesisUtterance('.');u.volume=0;const v=dvoice(0);if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch{}}
+let woke=false;function wake(now){if(woke||on||tts||(now?false:who())||!window.speechSynthesis)return;woke=true;try{const u=new SpeechSynthesisUtterance('.');u.volume=0;const v=dvoice(0);if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch{}}
 // today's first chapters are made ready while the front page is showing
 async function early(){if(!who()||lite()||on)return;try{await load();const c=clip(0);await c?.ready;const i=Q.findIndex(q=>q.k===1);if(i>0&&!on)clip(i)}catch{}}
 setTimeout(early,2500);
@@ -808,8 +820,8 @@ function hush(){clearInterval(tick);if(va&&!va.paused){own=true;va.pause()}}
 function player(){if(va)return va;va=new Audio();va.preload='auto';va.onpause=()=>{if(own){own=false;return}if(on&&engine==='real'&&!va.ended){held=true;face(false);say('Paused');held=true;mark()}};return va}
 // plays one stretch of a recording, calling back as it moves on
 function stretch(url,from,to,me,step,end,bad){const a=player();clearInterval(tick);let seen=-1,still=Date.now(),off=false;
- const stop=f=>{if(off)return;off=true;clearInterval(tick);if(me===run)f()},go=()=>{a.playbackRate=+$('lrate').value;a.play().catch(e=>{if(e.name==='NotAllowedError')stop(()=>rest('Tap play once more to start.'));else if(e.name!=='AbortError')stop(bad)})};
- if(a.src!==url){if(!a.paused)own=true;a.src=url;a.currentTime=from}else if(Math.abs(a.currentTime-from)>1.5||a.paused)a.currentTime=from;
+ const stop=f=>{if(off)return;off=true;clearInterval(tick);if(me===run)f()},go=()=>{a.playbackRate=+$('lrate').value;a.play().then(()=>own=false,e=>{if(e.name==='NotAllowedError')stop(()=>rest('Tap play once more to start.'));else if(e.name!=='AbortError')stop(bad)})};
+ a.loop=false;if(a.src!==url){if(!a.paused)own=true;a.src=url;a.currentTime=from;a.onloadedmetadata=()=>{if(me===run&&a.currentTime<from-.5)a.currentTime=from}}else if(Math.abs(a.currentTime-from)>1.5||a.paused)a.currentTime=from;
  a.onerror=()=>stop(bad);a.onended=()=>stop(end);go();
  tick=setInterval(()=>{if(me!==run)return clearInterval(tick);const t=a.currentTime;if(t!==seen||a.paused&&held){seen=t;still=Date.now()}else if(Date.now()-still>15000)return stop(bad);
   if(a.seeking||a.readyState<2)return;if(t>=to)return stop(end);step(t)},80)}
@@ -817,7 +829,7 @@ async function real(i,me){engine='real';const w=who();let e=i;while(Q[e+1]&&Q[e+
  const bad=()=>{if(me!==run)return;hush();if(window.speechSynthesis&&dvoices().length){run++;note=RD[w][0]+' needs internet. Using the phone’s voice.';device(pos,run)}else rest('Couldn’t reach the recording. Check your internet.')};
  let r;try{r=await timing(w,Q[i].doc);if(!r)throw 0}catch{return bad()}if(me!==run)return;
  // the piece is usually here already. If it is slow or refused, play straight from the internet
- const c=clip(i);if(c&&!c.url){await Promise.race([c.ready,new Promise(f=>setTimeout(f,5000))]);if(me!==run)return}
+ const c=clip(i);if(c&&!c.url){await Promise.race([c.ready,new Promise(f=>setTimeout(f,5000))]);if(me!==run)return;if(!c.url&&!voice&&window.speechSynthesis&&dvoices().length){slow=Date.now()+6e5;hush();run++;note='No sound? Turn off silent mode on the phone.';voices();device(i,run);return}}
  const got=c&&c.url,sh=got?c.shift:0;if(got)while(e>i&&Q[e].n>c.z)e--;
  const st=j=>r[1+Q[j].n]/10-sh,last=r.length-1,to=r[Math.min(last,2+Q[e].n)]/10-sh;let next=false;
  stretch(got?c.url:RD[w][1]+r[0],Math.max(0,st(i)-.12),to-.05,me,t=>{if(!next&&t>st(i)+1){next=true;if(Q[e+1])clip(e+1,75)}let j=i;while(j<e&&st(j+1)<=t+.1)j++;if(j!==pos||$('lstat').textContent==='Getting ready…')at(j)},()=>e+1<Q.length?real(e+1,me):done(),bad)}
@@ -841,13 +853,13 @@ function device(i,me){engine='device';const synth=window.speechSynthesis;
  if(!synth||denied){rest(denied?'Reading aloud is turned off for this app.':'No reading voice here. Open the app in Chrome to listen.');return}
  const one=j=>{if(me!==run)return;if(j>=Q.length)return done();
   const u=utter(Q[j].text,Q[j].ch);let began=false;at(j);const t=setTimeout(()=>{if(me===run&&!began)rest('No reading voice started here. Open the app in Chrome to listen.')},15000);
-  u.onstart=u.onboundary=()=>{began=true;clearTimeout(t)};
+  u.onstart=u.onboundary=()=>{began=true;clearTimeout(t)};if(IOS&&j===i)setTimeout(()=>{if(me===run&&!began&&!synth.speaking){synth.cancel();setTimeout(()=>me===run&&!began&&synth.speak(u),300)}},2500);
   u.onend=()=>{clearTimeout(t);if(me===run)one(j+1)};
   u.onerror=e=>{clearTimeout(t);if(me!==run)return;rest(e.error==='not-allowed'?'Tap play once more to start.':'The voice stopped. Tap play to carry on.')};
   synth.speak(u)};
  // the highlight moves as each verse is handed over: some phones report 'started' late
- if(synth.speaking||synth.pending){synth.cancel();setTimeout(()=>one(i),60)}else one(i)}
-$('lplay').onclick=()=>{const moved=touched;touched=0;
+ hum();if(synth.speaking||synth.pending){synth.cancel();setTimeout(()=>one(i),IOS?300:60)}else if(IOS&&Date.now()-cut<300)setTimeout(()=>one(i),300);else one(i)}
+$('lplay').onclick=()=>{free();const moved=touched;touched=0;
  if(on){if(engine==='claude'){held=true;tts.pause().catch(()=>{})}else if(engine==='real'&&va&&!va.paused){held=true;own=true;va.pause()}else halt();const h=held;face(false);say('Paused');held=h;mark();return}
  if(held&&engine==='real'){held=false;face(true);say('About '+minutes()+' min left');va.play().catch(()=>play(pos));return}
  if(held&&engine==='claude'&&tts.active()){held=false;face(true);say('About '+minutes()+' min left');tts.resume().catch(()=>play(pos));return}
@@ -860,7 +872,7 @@ $('lrate').onchange=()=>{store('bible.rate',$('lrate').value);tts?.setRate?.(+$(
 function sample(){halt();mark();if(denied)return;const w=who(),me=run;if(w){timing(w,'psalms-23').then(r=>{if(me===run)stretch(RD[w][1]+r[0],r[2]/10-.1,r[3]/10-.05,me,()=>{},hush,()=>{})},()=>{});return}
  const t='The LORD is my shepherd; I shall not want.';if(tts&&!claudeOff&&!voice.startsWith('d:')){engine='claude';const o={rate:+$('lrate').value,language:'en'},v=cvoice(0);if(v)o.voice=v;tts.speak(t,o).catch(()=>{})}else if(window.speechSynthesis)setTimeout(()=>speechSynthesis.speak(utter(t,0)),60)}
 function opt(name,small,pressed,tap,font){const s=el('span',{textContent:name});if(small)s.append(el('small',{textContent:small}));if(font)s.style.fontFamily=font;const b=el('button',{className:'opt'},s);b.setAttribute('aria-pressed',pressed);b.onclick=tap;return b}
-function voices(){const choose=(v,n)=>opt(n[0],n[1],voice===v,()=>{voice=v;store('bible.voice',v);voices();if(on)play(pos);else sample()}),d=dvoices(),k=[];
+function voices(){const choose=(v,n)=>opt(n[0],n[1],voice===v,()=>{free();voice=v;store('bible.voice',v);voices();if(on)play(pos);else sample()}),d=dvoices(),k=[];
  if(voice.startsWith('d:')&&d.length&&!d.some(x=>x.voiceURI===voice.slice(2)))voice='';
  if(tts){k.push(el('h3',{textContent:'Claude voices'}),choose('',['My Claude voice','The one chosen in your Claude settings']),...CV.map(v=>choose(v,[cap(v)])))}
  else k.push(el('h3',{textContent:'Voices'}),choose('',['Best voice on this phone or computer']));
@@ -880,7 +892,8 @@ const level=()=>($('mvol').value/100)**1.5*(on?.4:1);
 // an iPhone doesn't let a web page change the volume, so stopping never waits for the fade: the music is paused after a moment whatever happens
 let quit;
 // there the music goes through the phone's sound mixer instead, so the slider works and it drops under the voice. Until the mixer runs, the music simply plays as it is
-let ctx=null,gain=null;const stuck=(()=>{const a=new Audio();a.volume=.5;return a.volume!==.5})()&&'audioSession'in navigator;
+let ctx=null,gain=null;// newer iPhones show the changed volume for a moment and then put it back, so reading it is no proof: the phone's kind decides
+const stuck=(IOS||(()=>{const a=new Audio();a.volume=.5;return a.volume!==.5})())&&'audioSession'in navigator;
 function wire(){if(gain||!mu||ctx?.state!=='running')return;try{const src=ctx.createMediaElementSource(mu);gain=ctx.createGain();gain.gain.value=mon?level():0;src.connect(gain);gain.connect(ctx.destination)}catch{}}
 function mixer(){if(!stuck)return;try{if(!ctx){navigator.audioSession.type='playback';ctx=new AudioContext();ctx.onstatechange=wire}if(ctx.state!=='running')ctx.resume().then(wire,()=>{});else wire()}catch{}}
 if(stuck)addEventListener('pointerup',()=>{if(mon&&ctx&&ctx.state!=='running')mixer()});
