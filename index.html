@@ -824,14 +824,20 @@ let mu=null,song=Math.max(0,songs.findIndex(s=>s[1]===store('bible.song'))),repe
 const level=()=>($('mvol').value/100)**1.5*(on?.4:1);
 // an iPhone doesn't let a web page change the volume, so stopping never waits for the fade: the music is paused after a moment whatever happens
 let quit;
+// there the music goes through the phone's sound mixer instead, so the slider works and it drops under the voice. Until the mixer runs, the music simply plays as it is
+let ctx=null,gain=null;const stuck=(()=>{const a=new Audio();a.volume=.5;return a.volume!==.5})()&&'audioSession'in navigator;
+function wire(){if(gain||!mu||ctx?.state!=='running')return;try{const src=ctx.createMediaElementSource(mu);gain=ctx.createGain();gain.gain.value=mon?level():0;src.connect(gain);gain.connect(ctx.destination)}catch{}}
+function mixer(){if(!stuck)return;try{if(!ctx){navigator.audioSession.type='playback';ctx=new AudioContext();ctx.onstatechange=wire}if(ctx.state!=='running')ctx.resume().then(wire,()=>{});else wire()}catch{}}
+if(stuck)addEventListener('pointerup',()=>{if(mon&&ctx&&ctx.state!=='running')mixer()});
+const loud=v=>{if(v===undefined)return gain?gain.gain.value:mu.volume;if(gain)gain.gain.value=v;else mu.volume=v};
 function glide(){clearInterval(fade);clearTimeout(quit);if(!mu)return;if(!mon)quit=setTimeout(()=>{clearInterval(fade);mu.pause()},350);
- const step=mon?.02:Math.max(.02,mu.volume/7);fade=setInterval(()=>{const g=mon?level():0,was=mu.volume,d=g-was;if(Math.abs(d)<.015){mu.volume=g;clearInterval(fade);if(!mon)mu.pause()}else{mu.volume=Math.min(1,Math.max(0,was+Math.sign(d)*Math.min(Math.abs(d),step)));if(mu.volume===was)clearInterval(fade)}},40)}
+ const step=mon?.02:Math.max(.02,loud()/7);fade=setInterval(()=>{const g=mon?level():0,was=loud(),d=g-was;if(Math.abs(d)<.015){loud(g);clearInterval(fade);if(!mon)mu.pause()}else{loud(Math.min(1,Math.max(0,was+Math.sign(d)*Math.min(Math.abs(d),step))));if(loud()===was)clearInterval(fade)}},40)}
 function mface(t){all('[data-music]').forEach(b=>{b.setAttribute('aria-pressed',mon);b.lastElementChild.textContent=t||(mon?'Music on':'Music')});
  $('mone').setAttribute('aria-pressed',repeat);$('slist').replaceChildren(el('h3',{textContent:'Songs'}),...songs.map((s,i)=>opt(s[0],i>7?'Original':'',i===song&&mon,()=>{if(i===song&&mon){toggle();return}song=i;store('bible.song',s[1]);mon=true;screenOn();if(mu){mu.pause();mu.removeAttribute('src')}music()})))}
 let turn=0;
 async function music(){const me=++turn;clearTimeout(quit);
  if(!mu){mu=new Audio();mu.preload='auto';mu.volume=0;mu.onended=()=>{if(!repeat)song=(song+1)%songs.length;store('bible.song',songs[song][1]);mu.removeAttribute('src');if(mon)music()}}
- const u='music/'+songs[song][1]+'.mp3';mface();if(!mu.getAttribute('src'))mu.src=u;
+ const u='music/'+songs[song][1]+'.mp3';mface();mixer();if(!mu.getAttribute('src'))mu.src=u;
  const fail=e=>{if(me!==turn||!mon)return;mon=false;mface(e&&e.name==='NotAllowedError'?'Tap again':'Didn’t load')};
  try{await mu.play()}catch(e){if(me!==turn||!mon)return;if(e.name==='NotAllowedError')return fail(e);
   // some viewers only play sound the page has fetched itself
