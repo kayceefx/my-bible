@@ -153,6 +153,7 @@ h1.vt{font-size:max(11px,calc(clamp(32px,8vw,44px)*var(--z,1)));margin:4px 0 16p
 .kept{white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid #ffd23f;padding:2px 0 2px 14px;margin:6px 0 4px;font-size:max(14px,calc(17px*var(--z,1)));line-height:1.55}.kept.none{color:var(--mut)}
 .jbtn{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.jbtn .btn{flex:1 1 140px}.jbtn .btn:disabled{opacity:.5}#status{margin-top:10px}
 #back button{border:0;background:none;padding:8px 0;color:var(--act);font-weight:700;text-decoration:underline}
+#untickp{text-align:center;margin:8px 0 0}#untick{border:0;background:none;padding:8px 4px;color:var(--act);font-weight:700;text-decoration:underline}#pgo{margin:10px 0 4px}
 #community .hint{color:var(--mut);font-size:max(11px,calc(15px*var(--z,1)));margin-top:6px}#community input[type=text],#community input[type=time]{width:100%;font-size:max(16px,calc(16px*var(--z,1)));border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}
 #community .cerr{color:#a61b1b;font-weight:700;font-size:max(11px,calc(15px*var(--z,1)));margin-top:12px}#community .cerr:empty{display:none}#community .go2{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}#community .go2 .btn{flex:1 1 140px}
 .cnum{font-weight:800;font-size:max(11px,calc(44px*var(--z,1)));line-height:1.05}.cnum small{font-size:max(11px,calc(18px*var(--z,1)));font-weight:600;color:var(--mut)}
@@ -316,7 +317,7 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
 
 <main><div class="wrap">
 <section id="today" class="on">
-  <button class="done" id="done" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg><span id="donet">Mark today's reading done</span></button>
+  <button class="done" id="done" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg><span id="donet">Mark today's reading done</span></button><p class="hint" id="untickp" hidden>Ticked by mistake? <button id="untick">Untick this day</button></p>
   <div class="strip"><span>Streak <b id="s1">0</b></span><span>Read <b id="s2">0</b> of 365</span></div>
   <div class="card">
     <h2>Reflect</h2>
@@ -350,7 +351,7 @@ requestAnimationFrame(()=>{out=setTimeout(bye,(shown+read)*1000)});setTimeout(()
     <div><b id="p3">0</b><span>of 365 days read</span></div>
   </div>
   <div class="bar"><i id="pbar" style="width:0%"></i></div>
-  <div class="quiet" id="pnow" style="margin-top:4px"></div>
+  <div class="quiet" id="pnow" style="margin-top:4px"></div><button class="btn ghost" id="pgo" hidden></button>
   <div class="months" id="months"></div>
   <p class="quiet">Preparedness is not an event, it is a process. One chapter, one prayer, one day at a time.</p>
 </section>
@@ -506,7 +507,10 @@ let E={},dirty={},db=null,col='',timers={},busy={},again={},cur=maxDay(),first=t
 const LS='devo.entries.v1',LD='devo.dirty.v1';
 try{E=JSON.parse(localStorage.getItem(LS)||'{}')||{};dirty=JSON.parse(localStorage.getItem(LD)||'{}')||{}}catch(e){}
 try{$('ver').value=localStorage.getItem('devo.ver')||'KJV'}catch(e){}
-function keep(){try{localStorage.setItem(LS,JSON.stringify(E));localStorage.setItem(LD,JSON.stringify(dirty))}catch(e){}}
+// the newer words win, but a tick is only ever taken away by Untick
+function join(a,b){if(!a||!b)return a||b;const n=(a.updatedAt||0)>=(b.updatedAt||0)?a:b,x=a.readAt||0,y=b.readAt||0;return Object.assign({},n,{read:!!(x===y?a.read||b.read:x>y?a.read:b.read)},x||y?{readAt:Math.max(x,y)}:{})}
+function pull(){try{const S=JSON.parse(localStorage.getItem(LS)||'{}')||{};for(const k in S)E[k]=join(E[k],S[k])}catch(e){}}
+function keep(){pull();try{localStorage.setItem(LS,JSON.stringify(E));localStorage.setItem(LD,JSON.stringify(dirty))}catch(e){}}
 const KS=['observe','apply','prayer'],words=e=>KS.map(k=>(e&&e[k])||''),wrote=e=>words(e).some(x=>x.trim());let editing='';
 // saved entries and entries from earlier days stay locked until Edit is tapped
 const locked=()=>{const e=E[cur];return wrote(e)&&(!!e.saved||cur<now())&&editing!==cur};
@@ -528,7 +532,7 @@ function renderDay(){
   $('prev').disabled=cur<=START;$('next').disabled=cur>=maxDay();
   for(const k of['observe','apply','prayer']){const el=$(k);if(document.activeElement!==el&&el.value!==(e[k]||''))el.value=e[k]||''}
   drawLock();
-  $('done').setAttribute('aria-pressed',!!e.read);
+  $('untickp').hidden=!e.read;$('done').setAttribute('aria-pressed',!!e.read);
   $('donet').textContent=e.read?'Reading done':(cur===t?"Mark today's reading done":'Mark this reading done');
   const s=stats();$('s1').textContent=s.cur+(s.cur===1?' day':' days');$('s2').textContent=s.year;
 }
@@ -554,6 +558,8 @@ function renderProgress(){
   $('ptitle').textContent='Your '+s.yr+' in the Word';
   const behind=t>=START?doy(t)-s.year:0;
   $('pnow').textContent=t<START?'Day 1 opens on Friday, January 1.':behind<=0?"You're on pace with the plan.":behind===1?'One day to catch up, and you can do it from the Today view.':behind+' days to catch up. Go back a day at a time from the Today view.';
+  let miss='';for(let d=START;d<t&&!miss;d=add(d,1))if(!(E[d]&&E[d].read))miss=d;
+  $('pgo').hidden=!miss;if(miss){$('pgo').dataset.d=miss;$('pgo').textContent='Go to '+label(miss).replace(/^\w+, |, \d{4}$/g,'')}
   const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],y=+s.yr;
   $('months').innerHTML=M.map((m,i)=>{const dim=new Date(Date.UTC(y,i+1,0)).getUTCDate();let c='';for(let d=1;d<=dim;d++){const k=y+'-'+pad(i+1)+'-'+pad(d);c+='<i class="'+(E[k]&&E[k].read?'r':'')+(k===t?' t':'')+'"></i>'}return '<div class="m"><span>'+m+'</span><div class="cells">'+c+'</div></div>'}).join('');
 }
@@ -595,7 +601,10 @@ for(const k of KS)$(k).addEventListener('input',e=>{
 $('jsave').addEventListener('click',()=>{if(!wrote(E[cur]))return;editing='';peak={};change(cur,{saved:true,mod:false});renderDay();$('jedit').focus({preventScroll:true})});
 $('jedit').addEventListener('click',()=>{editing=cur;if(!E[cur].mod||!E[cur].kept)change(cur,{kept:copyOf(E[cur])});renderDay();setStatus('Make your changes, then tap Save.');$('jsave').focus({preventScroll:true})});
 $('undo').addEventListener('click',()=>{const e=E[cur];editing=cur;change(cur,{...copyOf(e.kept),kept:copyOf(e),mod:true});document.activeElement?.blur();renderDay();setStatus('Your earlier words are back. Tap Save to lock them.')});
-$('done').addEventListener('click',()=>{const r=!(E[cur]&&E[cur].read);change(cur,{read:r});renderDay()});
+$('done').addEventListener('click',()=>{if(E[cur]&&E[cur].read)return;change(cur,{read:true,readAt:Date.now()});renderDay()});
+$('untick').addEventListener('click',()=>{if(!confirm('Take the tick off '+label(cur)+'?'))return;change(cur,{read:false,readAt:Date.now()});renderDay();$('done').focus({preventScroll:true})});
+$('pgo').addEventListener('click',()=>{editing='';cur=$('pgo').dataset.d;location.hash='today';renderDay();scrollTo(0,0)});
+addEventListener('storage',e=>{if(e.key===LS){pull();renderAll()}});
 $('prev').addEventListener('click',()=>{if(cur>START){editing='';cur=add(cur,-1);setStatus('');renderDay()}});
 $('next').addEventListener('click',()=>{if(cur<maxDay()){editing='';cur=add(cur,1);setStatus('');renderDay()}});
 $('ver').addEventListener('change',()=>{try{localStorage.setItem('devo.ver',$('ver').value)}catch(e){}renderDay()});
@@ -606,9 +615,10 @@ $('copy').addEventListener('click',()=>{
   try{navigator.clipboard.writeText(txt).then(()=>setStatus('Copied'),()=>setStatus('Copying isn’t allowed here.'))}catch(err){setStatus('Copying isn’t allowed here.')}
 });
 addEventListener('hashchange',view);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){const m=maxDay();if(cur>m)cur=m;renderAll()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();const m=maxDay();if(cur>m||cur===last&&m>last&&!document.querySelector('.rbar.on')){cur=m;editing='';setStatus('')}last=m;renderAll()}});
 
-window.bibleDays={all:()=>E,change,now,label};
+let last=maxDay();
+window.bibleDays={join,all:()=>E,change,now,label};
 renderAll();
 
 (async()=>{
@@ -1020,7 +1030,7 @@ $('bfile').onchange=async()=>{const f=$('bfile').files[0];$('bfile').value='';if
  try{const d=JSON.parse(await f.text());if(d.app!=='my-bible'||typeof d.days!=='object'||typeof d.highlights!=='object')throw 0;
   // keep whichever copy of each day is newer, so nothing you wrote since is lost
   const mix=(k,n,ok)=>{const o=get(k);for(const x in n)if(ok.test(x)&&n[x]&&typeof n[x]==='object'&&(n[x].updatedAt||0)>=(o[x]?.updatedAt||0))o[x]=n[x];localStorage.setItem(k,JSON.stringify(o))};
-  mix('devo.entries.v1',d.days,/^\d{4}-\d\d-\d\d$/);mix('bible.hl',d.highlights,/^[a-z0-9-]+$/);if(d.community?.key&&!get('bible.com').key)localStorage.setItem('bible.com',JSON.stringify(d.community));
+  {const o=get('devo.entries.v1');for(const x in d.days)if(/^\d{4}-\d\d-\d\d$/.test(x)&&d.days[x]&&typeof d.days[x]==='object')o[x]=window.bibleDays.join(o[x],d.days[x]);localStorage.setItem('devo.entries.v1',JSON.stringify(o))}mix('bible.hl',d.highlights,/^[a-z0-9-]+$/);if(d.community?.key&&!get('bible.com').key)localStorage.setItem('bible.com',JSON.stringify(d.community));
   if(Array.isArray(d.communities)){const L=get('bible.coms'),all=Array.isArray(L)?L:[];for(const m of d.communities)if(m&&m.api&&m.key&&!all.some(x=>x.id===m.id))all.push(m);localStorage.setItem('bible.coms',JSON.stringify(all))}location.reload()}
  catch{$('bmsg').textContent='That file isn’t a backup from this app.'}};
 })()</script>
