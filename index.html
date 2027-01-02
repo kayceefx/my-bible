@@ -661,6 +661,8 @@ const TR={kjv:['King James Version','The classic wording'],bsb:['Berean Standard
 // TPT is not on Bible Gateway, and its Old Testament is unfinished, so it opens the New Testament chapter on Bible.com
 const tpt=()=>{const o=parse(passages().at(-1)||'Matthew 1')[0],i=NT.indexOf(o.b.replace(' ','_'));return 'https://www.bible.com/bible/1849/'+(i<0?'MAT.1':NT[i+1]+'.'+o.c1)+'.TPT'};
 let tr=!window.claude&&TR[store('bible.tr')]?store('bible.tr'):'kjv';
+// the recorded readers have only the KJV, so a chosen reader and another translation never stay together. gone: the reader put aside while another translation is open
+let gone=store('bible.reader')||'';if(!window.claude&&voice.startsWith('r:')&&tr!=='kjv'){tr='kjv';store('bible.tr',tr)}
 const now=()=>tr+'|'+passages().join('|');
 const book=(b,t=tr)=>{b=slug(b);const k=t+b;return books[k]??=fetch((t==='kjv'?'kjv/':'text/'+t+'/')+b+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete books[k];throw e})};
 const spoken=b=>b.replace(/^1 /,'First ').replace(/^2 /,'Second ').replace(/^3 /,'Third ');
@@ -793,9 +795,10 @@ async function play(i){
  if(tts===undefined)await Promise.race([ready,new Promise(r=>setTimeout(r,3000))]);
  if(me!==run)return;
  i=Math.max(0,Math.min(i,Q.length-1));at(i);
- if(who()&&tr==='kjv')real(i,me);else if(tts&&!claudeOff&&!voice.startsWith('d:'))speakClaude(i,me);else{if(who()){note=RD[who()][0].split(' ')[0]+' reads only the KJV. Using the phone’s voice.';say(note)}else if(IOS)note='No sound? Turn off silent mode on the phone.';device(i,me)}}
+ if(who()&&tr==='kjv')real(i,me);else if(tts&&!claudeOff&&!voice.startsWith('d:'))speakClaude(i,me);else{if(aside()){note=aside();say(note)}else if(IOS)note='No sound? Turn off silent mode on the phone.';device(i,me)}}
 /* People reading: recordings on archive.org. read/<reader>/<book>.json has, for each chapter, the file, then when the heading, each verse and the end come, in tenths of a second */
 const RD={dan:['Dan Wagner','https://archive.org/download/kjvaudio/'],mike:['Michael Armenta','https://archive.org/download/bible_kjv_complete_2001_librivox/']},who=()=>window.claude?'':voice.startsWith('r:')&&RD[voice.slice(2)]?voice.slice(2):IOS&&!voice&&tr==='kjv'&&navigator.onLine&&Date.now()>slow?'dan':'';
+const aside=()=>tr!=='kjv'&&RD[gone.slice(2)]?RD[gone.slice(2)][0].split(' ')[0]+' reads only the KJV. Using the phone’s voice.':'';
 // nobody chose this reader: when his recording is slow to come, the phone's voice reads for the next ten minutes
 let slow=0;
 // where the first whole piece of sound begins: an iPhone is strict about that
@@ -830,8 +833,11 @@ function stretch(url,from,to,me,step,end,bad){const a=player();clearInterval(tic
  a.onerror=()=>stop(bad);a.onended=()=>stop(end);go();
  tick=setInterval(()=>{if(me!==run)return clearInterval(tick);const t=a.currentTime;if(t!==seen||a.paused&&held){seen=t;still=Date.now()}else if(Date.now()-still>15000)return stop(bad);
   if(a.seeking||a.readyState<2)return;if(t>=to)return stop(end);step(t)},80)}
-async function real(i,me){engine='real';const w=who();let e=i;while(Q[e+1]&&Q[e+1].ch===Q[i].ch)e++;
- const bad=()=>{if(me!==run)return;hush();if(window.speechSynthesis&&dvoices().length){run++;note=RD[w][0]+' needs internet. Using the phone’s voice.';device(pos,run)}else rest('Couldn’t reach the recording. Check your internet.')};
+async function real(i,me,again){engine='real';const w=who();let e=i;while(Q[e+1]&&Q[e+1].ch===Q[i].ch)e++;
+ const bad=()=>{if(me!==run)return;hush();
+  // a reader the person chose is never swapped for another voice: try once more, then say so
+  if(voice){if(!again&&navigator.onLine)real(pos,me,true);else rest('Couldn’t reach '+RD[w][0].split(' ')[0]+'’s recording. Check your internet and tap play, or choose another voice.');return}
+  if(window.speechSynthesis&&dvoices().length){run++;note=RD[w][0]+' needs internet. Using the phone’s voice.';device(pos,run)}else rest('Couldn’t reach the recording. Check your internet.')};
  let r;try{r=await timing(w,Q[i].doc);if(!r)throw 0}catch{return bad()}if(me!==run)return;
  // the piece is usually here already. If it is slow or refused, play straight from the internet
  const c=clip(i);if(c&&!c.url){await Promise.race([c.ready,new Promise(f=>setTimeout(f,5000))]);if(me!==run)return;if(!c.url&&!voice&&window.speechSynthesis&&dvoices().length){slow=Date.now()+6e5;hush();run++;note='No sound? Turn off silent mode on the phone.';voices();device(i,run);return}
@@ -875,10 +881,12 @@ $('lplay').onclick=()=>{free();const moved=touched;touched=0;
 const jump=d=>{let i=pos+d;while(Q[i]?.head)i+=d;touched=0;if(Q[i])on||held?play(i):at(i)};
 $('lback').onclick=()=>Q.length&&jump(-1);$('lfwd').onclick=()=>Q.length&&jump(1);
 $('lrate').onchange=()=>{store('bible.rate',$('lrate').value);tts?.setRate?.(+$('lrate').value);if(va)va.playbackRate=+$('lrate').value;if(on&&engine==='device')play(pos)};
-function sample(){halt();mark();if(denied)return;const w=who(),me=run;if(w){timing(w,'psalms-23').then(r=>{if(me===run)stretch(RD[w][1]+r[0],r[2]/10-.1,r[3]/10-.05,me,()=>{},hush,()=>{})},()=>{});return}
- const t='The LORD is my shepherd; I shall not want.';if(tts&&!claudeOff&&!voice.startsWith('d:')){engine='claude';const o={rate:+$('lrate').value,language:'en'},v=cvoice(0);if(v)o.voice=v;tts.speak(t,o).catch(()=>{})}else if(window.speechSynthesis)setTimeout(()=>speechSynthesis.speak(utter(t,0)),60)}
+// a chosen voice reads the open passage itself, from where the person is
+function pick(v){free();voice=v;gone='';store('bible.voice',v);store('bible.reader','');
+ if(v.startsWith('r:')&&tr!=='kjv'){swap('kjv',true);return}
+ voices();if(on)play(pos);else{halt();$('lplay').onclick()}}
 function opt(name,small,pressed,tap,font){const s=el('span',{textContent:name});if(small)s.append(el('small',{textContent:small}));if(font)s.style.fontFamily=font;const b=el('button',{className:'opt'},s);b.setAttribute('aria-pressed',pressed);b.onclick=tap;return b}
-function voices(){const choose=(v,n)=>opt(n[0],n[1],voice===v,()=>{free();voice=v;store('bible.voice',v);voices();if(on)play(pos);else sample()}),d=dvoices(),k=[];
+function voices(){const choose=(v,n)=>opt(n[0],n[1],voice===v,()=>pick(v)),d=dvoices(),k=[];
  if(voice.startsWith('d:')&&d.length&&!d.some(x=>x.voiceURI===voice.slice(2)))voice='';
  if(tts){k.push(el('h3',{textContent:'Claude voices'}),choose('',['My Claude voice','The one chosen in your Claude settings']),...CV.map(v=>choose(v,[cap(v)])))}
  else k.push(el('h3',{textContent:'Voices'}),choose('',['Best voice on this phone or computer']));
@@ -978,9 +986,10 @@ $('aclose').onclick=()=>closeSheet();
 const t0=Date.now();setInterval(()=>{if(asking&&!$('abtns').hidden&&days.all()[asking]?.practiced)closeSheet();else if(col||!window.claude||Date.now()-t0>6000)ask()},1000);
 
 /* translations */
-async function swap(t){if(t===tr)return;const was=on,q=Q[pos],top=Q.findIndex((x,i)=>!x.head&&body.children[i].offsetTop+body.children[i].offsetHeight>body.scrollTop),seen=was||held||pos?q:Q[top];halt();face(false);tr=t;store('bible.tr',t);trans();
+async function swap(t,go){if(t===tr)return;const was=on,q=Q[pos],top=Q.findIndex((x,i)=>!x.head&&body.children[i].offsetTop+body.children[i].offsetHeight>body.scrollTop),seen=was||held||pos?q:Q[top];halt();face(false);tr=t;store('bible.tr',t);
+ if(t!=='kjv'&&voice.startsWith('r:')){gone=voice;voice=''}else if(t==='kjv'&&gone){voice=gone;gone=''}store('bible.voice',voice);store('bible.reader',gone);voices();trans();
  body.replaceChildren(el('div',{className:'rmsg',textContent:'Opening the passage…'}));await show(null);if(!Q.length||now()!==refs)return;
- let i=seen?Q.findIndex(x=>x.doc===seen.doc&&x.n>=seen.n&&!!x.head===!!seen.head):0;if(i<0)i=0;body.scrollTop=i?body.children[i].offsetTop-10:0;seg();if(was)play(i);else{pos=i;$('ltitle').textContent=Q[i].ref||Q[i].head;say(TR[tr][0]);mark()}}
+ let i=seen?Q.findIndex(x=>x.doc===seen.doc&&x.n>=seen.n&&!!x.head===!!seen.head):0;if(i<0)i=0;body.scrollTop=i?body.children[i].offsetTop-10:0;seg();if(was||go)play(i);else{pos=i;$('ltitle').textContent=Q[i].ref||Q[i].head;say(aside()||TR[tr][0]);mark()}}
 function trans(){$('trb').hidden=!!window.claude;$('trb').firstElementChild.textContent=tr.toUpperCase();$('trb').setAttribute('aria-label','Translation: '+TR[tr][0]);
  $('tlist').replaceChildren(el('p',{className:'hint',textContent:'To see a verse in all of these together, tap the verse, then Compare translations.'}),el('h3',{textContent:'Read and listen here'}),...Object.keys(TR).map(k=>opt(k.toUpperCase()+' · '+TR[k][0],TR[k][1],k===tr,()=>{closeSheet();swap(k)})),
   el('h3',{textContent:'Opens a website'}),el('p',{className:'hint',textContent:'These belong to their publishers, so they can’t be inside this app.'}),...Object.keys(OUT).map(k=>{const u=new URL($('openlink').href);u.searchParams.set('version',k);u.searchParams.set('interface','print');const a=el('a',{className:'opt',href:k==='TPT'?tpt():u.href,target:'_blank',rel:'noopener'},el('span',{textContent:k+' · '+OUT[k]},el('small',{textContent:k==='TPT'?'Bible.com, New Testament reading only':'Bible Gateway'})));return a}))}
