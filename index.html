@@ -557,9 +557,10 @@ function renderProgress(){
   $('pbar').style.width=Math.min(100,s.year/365*100).toFixed(1)+'%';
   $('ptitle').textContent='Your '+s.yr+' in the Word';
   const behind=t>=START?doy(t)-s.year:0;
-  $('pnow').textContent=t<START?'Day 1 opens on Friday, January 1.':behind<=0?"You're on pace with the plan.":behind===1?'One day to catch up, and you can do it from the Today view.':behind+' days to catch up. Go back a day at a time from the Today view.';
+  $('pnow').textContent=t<START?'Day 1 opens on Friday, January 1.':!s.year?'Welcome! Start with today’s reading.':behind<=0?"You're on pace with the plan.":behind===1?'One day to catch up, and you can do it from the Today view.':behind+' days to catch up. Go back a day at a time from the Today view.';
   let miss='';for(let d=START;d<t&&!miss;d=add(d,1))if(!(E[d]&&E[d].read))miss=d;
-  $('pgo').hidden=!miss;if(miss){$('pgo').dataset.d=miss;$('pgo').textContent='Go to '+label(miss).replace(/^\w+, |, \d{4}$/g,'')}
+  const fresh=t>=START&&!s.year;if(fresh)miss=t;
+  $('pgo').hidden=!miss;if(miss){$('pgo').dataset.d=miss;$('pgo').textContent=fresh?'Go to today’s reading':'Go to '+label(miss).replace(/^\w+, |, \d{4}$/g,'')}
   const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],y=+s.yr;
   $('months').innerHTML=M.map((m,i)=>{const dim=new Date(Date.UTC(y,i+1,0)).getUTCDate();let c='';for(let d=1;d<=dim;d++){const k=y+'-'+pad(i+1)+'-'+pad(d);c+='<i class="'+(E[k]&&E[k].read?'r':'')+(k===t?' t':'')+'"></i>'}return '<div class="m"><span>'+m+'</span><div class="cells">'+c+'</div></div>'}).join('');
 }
