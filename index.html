@@ -574,7 +574,13 @@ function view(){
   for(const a of document.querySelectorAll('.tabs a'))a.toggleAttribute('aria-current',a.dataset.v===v),a.dataset.v===v&&a.setAttribute('aria-current','page');
   if(v==='journal')renderJournal();if(v==='progress')renderProgress();
 }
-function renderAll(){renderDay();view()}
+// a past day with any sign of reading (an old tick, a journal entry, a highlight made that day) is ticked by itself. Only Untick keeps it off
+function signs(){if(window.claude)return;const t=now(),S=new Set(Object.keys(E));
+  try{for(const d of Object.values(JSON.parse(localStorage.getItem('bible.hl')||'{}')||{}))for(const v of Object.values(d&&d.v||{}))for(const x of [v,...(v.s||[])])if(x.at){const a=new Date(x.at);S.add(a.getFullYear()+'-'+pad(a.getMonth()+1)+'-'+pad(a.getDate()))}}catch(e){}
+  let some=false;for(const d of S)if(/^\d{4}-\d\d-\d\d$/.test(d)&&d>=START&&d<t&&!(E[d]&&(E[d].read||E[d].readAt))){E[d]=Object.assign({date:d,updatedAt:1},E[d],{read:true});dirty[d]=1;some=true}
+  if(some)keep()}
+const tickDay=()=>{if(E[cur]&&E[cur].read)return;change(cur,{read:true,readAt:Date.now()});renderDay()};
+function renderAll(){signs();renderDay();view()}
 
 function change(d,patch){
   E[d]=Object.assign({date:d},E[d],patch,{updatedAt:Date.now()});dirty[d]=1;keep();
@@ -598,7 +604,7 @@ for(const k of KS)$(k).addEventListener('input',e=>{
   peak[k]=longer(peak[k],was[k]);
   if(peak[k].trim().length>=12&&v.length<peak[k].length*.6){const good=was.mod&&was.kept?was.kept:copyOf(was);p.kept={...good,[k]:longer(good[k],peak[k])}}
   change(cur,p);drawLock()});
-$('jsave').addEventListener('click',()=>{if(!wrote(E[cur]))return;editing='';peak={};change(cur,{saved:true,mod:false});renderDay();$('jedit').focus({preventScroll:true})});
+$('jsave').addEventListener('click',()=>{if(!wrote(E[cur]))return;editing='';peak={};change(cur,{saved:true,mod:false,...(E[cur].read?{}:{read:true,readAt:Date.now()})});renderDay();$('jedit').focus({preventScroll:true})});
 $('jedit').addEventListener('click',()=>{editing=cur;if(!E[cur].mod||!E[cur].kept)change(cur,{kept:copyOf(E[cur])});renderDay();setStatus('Make your changes, then tap Save.');$('jsave').focus({preventScroll:true})});
 $('undo').addEventListener('click',()=>{const e=E[cur];editing=cur;change(cur,{...copyOf(e.kept),kept:copyOf(e),mod:true});document.activeElement?.blur();renderDay();setStatus('Your earlier words are back. Tap Save to lock them.')});
 $('done').addEventListener('click',()=>{if(E[cur]&&E[cur].read)return;change(cur,{read:true,readAt:Date.now()});renderDay()});
@@ -618,7 +624,7 @@ addEventListener('hashchange',view);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();const m=maxDay();if(cur>m||cur===last&&m>last&&!document.querySelector('.rbar.on')){cur=m;editing='';setStatus('')}last=m;renderAll()}});
 
 let last=maxDay();
-window.bibleDays={join,all:()=>E,change,now,label};
+window.bibleDays={join,tick:tickDay,all:()=>E,change,now,label};
 renderAll();
 
 (async()=>{
@@ -792,12 +798,14 @@ function free(){if(!IOS)return;try{if('audioSession'in navigator)navigator.audio
 // while the phone's own voice reads, a silent sound keeps it from being muted
 function hum(){if(!IOS)return;const a=elem();a.onended=a.onerror=null;a.loop=true;if(a.src!==quiet())a.src=quiet();a.play().catch(()=>{})}
 const minutes=()=>Math.max(1,Math.round(Q.slice(pos).reduce((n,q)=>n+q.text.split(' ').length,0)/(150*$('lrate').value)));
-function at(i,follow=true){pos=i;const q=Q[i];$('ltitle').textContent=q.ref||q.head;say(note||'About '+minutes()+' min left');mark(follow)}
+// heard: how much of this passage was really listened to, so that the day can be ticked at the end
+const heard=new Set();let heardOf='';
+function at(i,follow=true){pos=i;if(on){const p=passages().join('|');if(heardOf!==p){heard.clear();heardOf=p}heard.add(Q[i].doc+Q[i].n+!!Q[i].head)}const q=Q[i];$('ltitle').textContent=q.ref||q.head;say(note||'About '+minutes()+' min left');mark(follow)}
 async function screenOn(){const need=on||mon||open;try{if(need&&(!lock||lock.released))lock=await navigator.wakeLock?.request('screen');else if(!need&&lock){const l=lock;lock=null;await l.release()}}catch{}}
 function face(v){on=v;bar.classList.toggle('on',v);$('lplay').setAttribute('aria-label',v?'Pause':'Listen');screenOn();mark();glide()}
 function halt(){run++;held=false;note='';hush();if(engine==='claude')tts?.stop().catch(()=>{});if(window.speechSynthesis){if(speechSynthesis.speaking||speechSynthesis.pending)cut=Date.now();speechSynthesis.cancel()}engine=''}
 function rest(msg){hush();face(false);engine='';held=false;run++;say(msg)}
-function done(){halt();pos=0;face(false);$('ltitle').textContent='Finished';say('Tap “Mark today’s reading done”.');body.scrollTop=body.scrollHeight}
+function done(){const all=heard.size>=Q.length*.8;if(all)days.tick?.();halt();pos=0;face(false);$('ltitle').textContent='Finished';say(all&&days.tick?'This day is ticked as read.':'Tap “Mark today’s reading done”.');body.scrollTop=body.scrollHeight}
 async function play(i){
  halt();const me=run;face(true);say('Getting ready…');
  try{await load()}catch{if(me===run)rest('Couldn’t load the words. Check your internet and try again.');return}
