@@ -5,7 +5,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await 
   const c=await caches.open(TEXT),p=await caches.open(PAGE);await Promise.allSettled([p.add('./'),p.add('lantern-192.png'),...BOOKS.map(async b=>{const u='kjv/'+b;if(!await c.match(u))await c.add(u)})])})()));
 const keep=(name,req,res)=>caches.open(name).then(c=>c.put(req,res));
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET')return;
-  if(q.mode==='navigate'&&u.origin===location.origin)return e.respondWith(fetch(q.url,{cache:'no-cache'}).then(r=>{if(r.ok)e.waitUntil(keep(PAGE,'./',r.clone()));return r}).catch(()=>caches.open(PAGE).then(c=>c.match('./')).then(r=>r||Response.error())));
+  if(q.mode==='navigate'&&u.origin===location.origin)return e.respondWith(fetch(q.url,{cache:'no-cache'}).then(r=>{if(r.ok&&/\/(index\.html)?$/.test(u.pathname))e.waitUntil(keep(PAGE,'./',r.clone()));return r}).catch(()=>caches.open(PAGE).then(c=>c.match('./')).then(r=>r||Response.error())));
   if(/\/(kjv|text)\//.test(u.pathname)||/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))e.respondWith(caches.open(TEXT).then(c=>c.match(q.url)).then(h=>h||fetch(q).then(r=>{if(r.ok||r.type==='opaque')e.waitUntil(keep(TEXT,q.url,r.clone()));return r})));
 });
 // Community reminders. The notification arrives empty, so ask what it is about; if that is slow, show general words.
